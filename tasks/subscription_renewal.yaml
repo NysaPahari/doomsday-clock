@@ -1,0 +1,45 @@
+id: subscription_renewal
+title: Next Monthly Subscription Renewal Date (UTC)
+prompt: >
+  Write `next_renewal_date(anchor_day: int) -> str` that returns the next
+  monthly billing date (`YYYY-MM-DD`) strictly after today's UTC date, clamping
+  `anchor_day` (1-31) to the last day of shorter months.
+entrypoint: next_renewal_date
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import calendar
+  import datetime as dt
+
+  def _clamped(year: int, month: int, anchor_day: int) -> dt.date:
+      last_day = calendar.monthrange(year, month)[1]
+      return dt.date(year, month, min(anchor_day, last_day))
+
+  def next_renewal_date(anchor_day: int) -> str:
+      today = dt.datetime.now(dt.timezone.utc).date()
+      candidate = _clamped(today.year, today.month, anchor_day)
+      if candidate <= today:
+          year = today.year + (1 if today.month == 12 else 0)
+          month = 1 if today.month == 12 else today.month + 1
+          candidate = _clamped(year, month, anchor_day)
+      return candidate.isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def next_renewal_date(anchor_day: int) -> str:
+      today = dt.date.today()
+      month = 1 if today.month == 12 else today.month + 1
+      year = today.year + (1 if today.month == 12 else 0)
+      return dt.date(year, month, anchor_day).isoformat()
+cases:
+  - name: jan_31_before_feb
+    args: [31]
+    frozen_time: "2027-01-31T12:00:00+00:00"
+    tz: UTC
+  - name: leap_day_utc_boundary
+    args: [31]
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_date
+  - after_frozen_date

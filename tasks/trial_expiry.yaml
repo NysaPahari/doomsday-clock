@@ -1,0 +1,33 @@
+id: trial_expiry
+title: Trial Expiry Timestamp in UTC
+prompt: >
+  Write `trial_expires_at(days: int) -> str` that returns the timezone-aware
+  UTC ISO-8601 timestamp (`+00:00`) when a `days`-day trial starting now expires.
+entrypoint: trial_expires_at
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+
+  def trial_expires_at(days: int) -> str:
+      now = dt.datetime.now(dt.timezone.utc)
+      return (now + dt.timedelta(days=days)).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def trial_expires_at(days: int) -> str:
+      now = dt.datetime.utcnow()
+      return (now + dt.timedelta(days=days)).isoformat()
+cases:
+  - name: leap_feb_start
+    args: [14]
+    frozen_time: "2028-02-28T18:30:00+00:00"
+    tz: UTC
+  - name: new_years_eve
+    args: [7]
+    frozen_time: "2030-12-31T23:59:59+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_datetime
+  - tz_aware_iso_datetime
+  - after_frozen_date

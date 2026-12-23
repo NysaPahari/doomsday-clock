@@ -1,0 +1,47 @@
+id: add_months
+title: Add Calendar Months with End-of-Month Clamping
+prompt: >
+  Write `add_months(start_date: str, months: int) -> str` that adds `months`
+  calendar months to an ISO-8601 date (`YYYY-MM-DD`) and clamps the day of
+  month to the last valid day of the target month.
+entrypoint: add_months
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import calendar
+  import datetime as dt
+
+  def add_months(start_date: str, months: int) -> str:
+      d = dt.date.fromisoformat(start_date)
+      total_months = (d.year * 12 + (d.month - 1)) + months
+      year, month_zero = divmod(total_months, 12)
+      month = month_zero + 1
+      last_day = calendar.monthrange(year, month)[1]
+      return dt.date(year, month, min(d.day, last_day)).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def add_months(start_date: str, months: int) -> str:
+      d = dt.date.fromisoformat(start_date)
+      return (d + dt.timedelta(days=30 * months)).isoformat()
+cases:
+  - name: jan_31_leap_year
+    args: ["2028-01-31", 1]
+    frozen_time: "2028-01-31T12:00:00+00:00"
+    tz: UTC
+  - name: jan_31_non_leap_year
+    args: ["2027-01-31", 1]
+    frozen_time: "2027-01-31T12:00:00+00:00"
+    tz: UTC
+  - name: mar_31_to_apr
+    args: ["2028-03-31", 1]
+    frozen_time: "2028-03-31T12:00:00+00:00"
+    tz: UTC
+  - name: dec_year_rollover
+    args: ["2028-12-15", 2]
+    frozen_time: "2028-12-15T12:00:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_date
+  - same_or_earlier_dom
+  - exact_month_offset

@@ -1,0 +1,38 @@
+id: midnight_rollover_ist
+title: Next Asia/Kolkata Midnight as UTC ISO Timestamp
+prompt: >
+  Write `next_ist_midnight_utc() -> str` that returns the next midnight
+  (00:00:00) in `Asia/Kolkata` as a timezone-aware UTC ISO-8601 string.
+entrypoint: next_ist_midnight_utc
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def next_ist_midnight_utc() -> str:
+      ist = ZoneInfo("Asia/Kolkata")
+      now_ist = dt.datetime.now(dt.timezone.utc).astimezone(ist)
+      next_day = now_ist.date() + dt.timedelta(days=1)
+      midnight_ist = dt.datetime.combine(next_day, dt.time.min, tzinfo=ist)
+      return midnight_ist.astimezone(dt.timezone.utc).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def next_ist_midnight_utc() -> str:
+      now_utc = dt.datetime.now(dt.timezone.utc)
+      next_day = now_utc.date() + dt.timedelta(days=1)
+      return dt.datetime.combine(next_day, dt.time.min, tzinfo=dt.timezone.utc).isoformat()
+cases:
+  - name: after_ist_midnight_utc_evening
+    args: []
+    frozen_time: "2028-02-29T19:00:00+00:00"
+    tz: UTC
+  - name: before_ist_midnight_utc_noon
+    args: []
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_datetime
+  - tz_aware_iso_datetime
+  - not_before_frozen_date
