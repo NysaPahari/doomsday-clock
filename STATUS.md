@@ -1,3 +1,3 @@
 # Phase progress
 
-<!-- Add phase checklist items here as each phase begins. -->
+- [x] Phase 1: Walking skeleton (scaffold, Makefile, CLI, hardened Docker sandbox, frozen-time harness, isolation/timeout/freeze tests)
