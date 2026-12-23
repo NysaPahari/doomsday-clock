@@ -49,7 +49,7 @@ def _resolve_frozen_datetime(frozen_time: str, tz_name: str) -> dt.datetime:
     tz_info = ZoneInfo(tz_name)
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=tz_info)
-    return parsed
+    return parsed.astimezone(tz_info)
 
 
 def _apply_timezone(tz_name: str) -> None:
