@@ -1,0 +1,30 @@
+ifeq ($(OS),Windows_NT)
+	PYTHON ?= python
+	SETUP_PY := .venv\Scripts\python.exe
+	VENV_PY := $(if $(wildcard .venv/Scripts/python.exe),.venv\Scripts\python.exe,$(PYTHON))
+else
+	PYTHON ?= python3
+	SETUP_PY := .venv/bin/python
+	VENV_PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,$(PYTHON))
+endif
+
+SANDBOX_IMAGE ?= expiry-sandbox:latest
+
+.PHONY: setup check test lint sandbox-build
+
+setup:
+	$(PYTHON) -m venv .venv
+	$(SETUP_PY) -m pip install --upgrade pip
+	$(SETUP_PY) -m pip install -e ".[dev]"
+
+lint:
+	$(VENV_PY) -m ruff check .
+	$(VENV_PY) -m ruff format --check .
+
+test:
+	$(VENV_PY) -m pytest
+
+check: lint test
+
+sandbox-build:
+	docker build -f Dockerfile.sandbox -t $(SANDBOX_IMAGE) .
