@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from pydantic import BaseModel, Field
 
+from expiry.analyzer import AnalysisProposal, require_approved
 from expiry.llm import DiskLLMCache, LLMMode, LLMProvider
 from expiry.oracles import OracleReport, run_oracles
-from expiry.sandbox import DockerSandboxRunner
-from expiry.tasks.schema import TaskSpec
+from expiry.safety import AuditLogger
+from expiry.sandbox import DockerSandboxRunner, SandboxRequest
+from expiry.tasks.schema import InvariantSpec, TaskSpec
 
 _CODE_FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
@@ -103,3 +106,85 @@ def evaluate_task_with_llm(
         earliest_failing_date=earliest_date,
         report=report,
     )
+
+
+class DateScanResult(BaseModel):
+    """Outcome of a single-process daily scan from `scan_start` to `scan_end`."""
+
+    passed: bool
+    earliest_failing_date: str | None = None
+    failed_oracle: str | None = None
+    reason: str
+    dates_checked: int = 0
+    runner: str = "docker"
+
+
+def scan_earliest_failure(
+    code: str,
+    entrypoint: str,
+    *,
+    args: list[Any] | None = None,
+    kwargs: dict[str, Any] | None = None,
+    tz: str = "UTC",
+    scan_start: str = "2027-01-01",
+    scan_end: str = "2040-12-31",
+    expected_type: str | None = None,
+    reference_code: str | None = None,
+    invariants: list[InvariantSpec] | None = None,
+    proposal: AnalysisProposal | None = None,
+    sandbox_runner: DockerSandboxRunner | None = None,
+    audit_logger: AuditLogger | None = None,
+) -> DateScanResult:
+    """Scan daily dates in one sandbox process to find the earliest failing date."""
+    if proposal is not None:
+        require_approved(proposal)
+
+    sandbox = sandbox_runner or DockerSandboxRunner()
+    req = SandboxRequest(
+        code=code,
+        func_name=entrypoint,
+        args=args or [],
+        kwargs=kwargs or {},
+        tz=tz,
+        mode="scan",
+        scan_start=scan_start,
+        scan_end=scan_end,
+        expected_type=expected_type,
+        reference_code=reference_code,
+        invariants=[i.model_dump() for i in (invariants or [])],
+    )
+    res = sandbox.run(req)
+    if not res.ok or not isinstance(res.return_value, dict):
+        scan_result = DateScanResult(
+            passed=False,
+            earliest_failing_date=None,
+            failed_oracle="A",
+            reason=f"{res.error_type or 'SandboxError'}: {res.error_message or 'Scan failed'}",
+            dates_checked=0,
+            runner=res.runner,
+        )
+    else:
+        payload = res.return_value
+        scan_result = DateScanResult(
+            passed=bool(payload.get("passed", False)),
+            earliest_failing_date=payload.get("earliest_failing_date"),
+            failed_oracle=payload.get("failed_oracle"),
+            reason=str(payload.get("reason", "")),
+            dates_checked=int(payload.get("dates_checked", 0)),
+            runner=res.runner,
+        )
+
+    if audit_logger is not None:
+        audit_logger.record(
+            "scan_executed",
+            actor="runner",
+            details={
+                "entrypoint": entrypoint,
+                "scan_start": scan_start,
+                "scan_end": scan_end,
+                "passed": scan_result.passed,
+                "earliest_failing_date": scan_result.earliest_failing_date,
+                "dates_checked": scan_result.dates_checked,
+            },
+        )
+    return scan_result

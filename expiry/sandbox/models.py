@@ -19,6 +19,12 @@ class SandboxRequest(BaseModel):
     frozen_time: str | None = None
     tz: str = "UTC"
     timeout_seconds: float = Field(default=DEFAULT_TIMEOUT_SECONDS, gt=0)
+    mode: Literal["single", "scan"] = "single"
+    scan_start: str = "2027-01-01"
+    scan_end: str = "2040-12-31"
+    expected_type: str | None = None
+    reference_code: str | None = None
+    invariants: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class SandboxResult(BaseModel):
