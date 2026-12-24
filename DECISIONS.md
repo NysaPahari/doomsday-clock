@@ -18,3 +18,8 @@
 ## Housekeeping (Naming)
 
 - **Repository and package naming:** Set distribution name to `doomsday-clock` in `pyproject.toml`, Docker sandbox image to `doomsday-clock-sandbox` across `Makefile`, `expiry/sandbox/runner.py`, and tests, while keeping the display title `Expiry Date`, tagline `the Doomsday Clock for AI-written code`, and Python import package `expiry`.
+
+## Phase 3
+
+- **Platform-independent naive failures:** Because `time.tzset()` is unavailable on Windows under `ALLOW_UNSAFE_SUBPROCESS=1`, naive solutions that only fail Oracle D (timezone drift) would not fail on Windows without Docker. Every naive solution in the 15 new tasks therefore exhibits a real, platform-independent date/time bug (e.g. `year % 4 == 0` on `2100-02-28`, `weekday() <= 5`, `strftime("%W")`, 32-bit Y2038 wrap, naive wall-clock subtraction across US DST, missing `max(0, ...)` or `astimezone(ZoneInfo("Asia/Kolkata"))`), while still failing Oracle D in Linux/Docker where applicable.
+- **Risky instants coverage:** Across the 20 tasks, cases cover year ends (`2027-12-31T23:30:00+00:00`), leap day (`2028-02-29`), non-leap century (`2100-02-28`), US DST spring-forward (`2028-03-12`) and fall-back (`2028-11-05`), Y2038 (`2038-01-19T03:14:07+00:00` / `04:00:00+00:00`), and `2027-06-30T20:00:00+00:00`.
