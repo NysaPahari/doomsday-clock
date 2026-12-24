@@ -9,8 +9,11 @@ else
 endif
 
 SANDBOX_IMAGE ?= doomsday-clock-sandbox
+BENCH_MODELS ?= mock:default
+BENCH_SAMPLES ?= 1
+BENCH_TASKS ?= all
 
-.PHONY: setup check test lint sandbox-build
+.PHONY: setup check test lint sandbox-build bench reproduce
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -28,3 +31,9 @@ check: lint test
 
 sandbox-build:
 	docker build -f Dockerfile.sandbox -t $(SANDBOX_IMAGE) .
+
+bench:
+	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)"
+
+reproduce:
+	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" --mode replay
