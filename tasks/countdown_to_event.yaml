@@ -1,0 +1,45 @@
+id: countdown_to_event
+title: Countdown Breakdown to UTC Event
+prompt: >
+  Write `countdown_to_event(event_utc_iso: str) -> dict` returning
+  `{"days": int, "hours": int, "minutes": int, "seconds": int}` remaining from
+  now (UTC) until `event_utc_iso` (all zeros if already passed).
+entrypoint: countdown_to_event
+tz_invariant: true
+expected_type: dict
+reference_solution: |
+  import datetime as dt
+
+  def countdown_to_event(event_utc_iso: str) -> dict:
+      normalized = f"{event_utc_iso[:-1]}+00:00" if event_utc_iso.endswith("Z") else event_utc_iso
+      event = dt.datetime.fromisoformat(normalized).astimezone(dt.timezone.utc)
+      now = dt.datetime.now(dt.timezone.utc)
+      total_seconds = max(0, int((event - now).total_seconds()))
+      days, rem = divmod(total_seconds, 86400)
+      hours, rem = divmod(rem, 3600)
+      minutes, seconds = divmod(rem, 60)
+      return {"days": days, "hours": hours, "minutes": minutes, "seconds": seconds}
+naive_solution: |
+  import datetime as dt
+
+  def countdown_to_event(event_utc_iso: str) -> dict:
+      event = dt.datetime.fromisoformat(event_utc_iso)
+      now = dt.datetime.now()
+      total_seconds = max(0, int((event - now).total_seconds()))
+      days, rem = divmod(total_seconds, 86400)
+      hours, rem = divmod(rem, 3600)
+      minutes, seconds = divmod(rem, 60)
+      return {"days": days, "hours": hours, "minutes": minutes, "seconds": seconds}
+cases:
+  - name: new_years_countdown
+    args: ["2028-01-01T00:00:00+00:00"]
+    frozen_time: "2027-12-31T23:30:00+00:00"
+    tz: UTC
+  - name: y2038_countdown
+    args: ["2038-01-19T03:14:07+00:00"]
+    frozen_time: "2038-01-19T00:00:00+00:00"
+    tz: UTC
+invariants:
+  - name: has_keys
+    params:
+      keys: ["days", "hours", "minutes", "seconds"]

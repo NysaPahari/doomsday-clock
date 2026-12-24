@@ -1,0 +1,44 @@
+id: duration_between_local_times
+title: Elapsed Seconds Between Local Wall-Clock Times
+prompt: >
+  Write `duration_between_local_times(start_local_iso: str, end_local_iso: str, tz_name: str) -> int`
+  returning the real elapsed seconds between two naive local timestamps in `tz_name`,
+  accounting for DST transitions.
+entrypoint: duration_between_local_times
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def duration_between_local_times(
+      start_local_iso: str, end_local_iso: str, tz_name: str
+  ) -> int:
+      tz = ZoneInfo(tz_name)
+      start_utc = dt.datetime.fromisoformat(start_local_iso).replace(tzinfo=tz).astimezone(
+          dt.timezone.utc
+      )
+      end_utc = dt.datetime.fromisoformat(end_local_iso).replace(tzinfo=tz).astimezone(
+          dt.timezone.utc
+      )
+      return int((end_utc - start_utc).total_seconds())
+naive_solution: |
+  import datetime as dt
+
+  def duration_between_local_times(
+      start_local_iso: str, end_local_iso: str, tz_name: str
+  ) -> int:
+      start = dt.datetime.fromisoformat(start_local_iso)
+      end = dt.datetime.fromisoformat(end_local_iso)
+      return int((end - start).total_seconds())
+cases:
+  - name: spring_forward_23h_day
+    args: ["2028-03-12T00:00:00", "2028-03-13T00:00:00", "America/Los_Angeles"]
+    frozen_time: "2028-03-12T08:00:00+00:00"
+    tz: UTC
+  - name: fall_back_25h_day
+    args: ["2028-11-05T00:00:00", "2028-11-06T00:00:00", "America/Los_Angeles"]
+    frozen_time: "2028-11-05T08:00:00+00:00"
+    tz: UTC
+invariants:
+  - non_negative

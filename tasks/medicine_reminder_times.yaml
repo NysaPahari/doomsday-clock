@@ -1,0 +1,47 @@
+id: medicine_reminder_times
+title: Medicine Reminder Schedule Across DST
+prompt: >
+  Write `medicine_reminder_times(start_utc_iso: str, tz_name: str, doses: int, every_hours: int) -> list[str]`
+  returning `doses` ISO-8601 local timestamps in `tz_name` spaced by
+  `every_hours` elapsed hours starting at `start_utc_iso`.
+entrypoint: medicine_reminder_times
+tz_invariant: true
+expected_type: list
+reference_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def medicine_reminder_times(
+      start_utc_iso: str, tz_name: str, doses: int, every_hours: int
+  ) -> list[str]:
+      normalized = f"{start_utc_iso[:-1]}+00:00" if start_utc_iso.endswith("Z") else start_utc_iso
+      start_utc = dt.datetime.fromisoformat(normalized).astimezone(dt.timezone.utc)
+      tz = ZoneInfo(tz_name)
+      return [
+          (start_utc + dt.timedelta(hours=every_hours * i)).astimezone(tz).isoformat()
+          for i in range(doses)
+      ]
+naive_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def medicine_reminder_times(
+      start_utc_iso: str, tz_name: str, doses: int, every_hours: int
+  ) -> list[str]:
+      normalized = f"{start_utc_iso[:-1]}+00:00" if start_utc_iso.endswith("Z") else start_utc_iso
+      tz = ZoneInfo(tz_name)
+      local_naive = dt.datetime.fromisoformat(normalized).astimezone(tz).replace(tzinfo=None)
+      return [
+          (local_naive + dt.timedelta(hours=every_hours * i)).replace(tzinfo=tz).isoformat()
+          for i in range(doses)
+      ]
+cases:
+  - name: us_spring_forward_dst
+    args: ["2028-03-12T06:00:00+00:00", "America/Los_Angeles", 4, 4]
+    frozen_time: "2028-03-12T06:00:00+00:00"
+    tz: UTC
+  - name: us_fall_back_dst
+    args: ["2028-11-05T06:00:00+00:00", "America/Los_Angeles", 4, 4]
+    frozen_time: "2028-11-05T06:00:00+00:00"
+    tz: UTC
+invariants: []
