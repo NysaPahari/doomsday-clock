@@ -14,14 +14,30 @@ EXPECTED_TASK_IDS = {
     "calculate_age",
     "trial_expiry",
     "midnight_rollover_ist",
+    "days_until_deadline",
+    "is_business_day",
+    "next_weekday",
+    "elapsed_working_days",
+    "billing_cycle_end",
+    "last_day_of_month",
+    "iso_week_number",
+    "quarter_of_year",
+    "indian_fiscal_year",
+    "age_in_months",
+    "session_expiry",
+    "unix_timestamp_2038",
+    "medicine_reminder_times",
+    "duration_between_local_times",
+    "countdown_to_event",
 }
 
 ALL_TASKS: list[TaskSpec] = load_tasks_dir()
 
 
-def test_all_five_phase2_tasks_present() -> None:
+def test_all_twenty_tasks_present() -> None:
     loaded_ids = {t.id for t in ALL_TASKS}
-    assert EXPECTED_TASK_IDS.issubset(loaded_ids)
+    assert loaded_ids == EXPECTED_TASK_IDS
+    assert len(ALL_TASKS) == 20
 
 
 @pytest.mark.parametrize("task", ALL_TASKS, ids=[t.id for t in ALL_TASKS])
