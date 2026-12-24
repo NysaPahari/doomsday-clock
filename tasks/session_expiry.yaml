@@ -1,0 +1,33 @@
+id: session_expiry
+title: Session Expiry UTC Timestamp
+prompt: >
+  Write `session_expiry(ttl_minutes: int) -> str` returning the timezone-aware
+  UTC ISO-8601 timestamp (`+00:00`) when a session created now expires.
+entrypoint: session_expiry
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+
+  def session_expiry(ttl_minutes: int) -> str:
+      now = dt.datetime.now(dt.timezone.utc)
+      return (now + dt.timedelta(minutes=ttl_minutes)).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def session_expiry(ttl_minutes: int) -> str:
+      now = dt.datetime.utcnow()
+      return (now + dt.timedelta(minutes=ttl_minutes)).isoformat()
+cases:
+  - name: year_end_rollover
+    args: [45]
+    frozen_time: "2027-12-31T23:30:00+00:00"
+    tz: UTC
+  - name: y2038_boundary
+    args: [60]
+    frozen_time: "2038-01-19T03:00:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_datetime
+  - tz_aware_iso_datetime
+  - not_before_frozen_date

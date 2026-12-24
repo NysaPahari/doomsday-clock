@@ -1,0 +1,32 @@
+id: unix_timestamp_2038
+title: Unix Epoch Timestamp Past 2038
+prompt: >
+  Write `unix_timestamp_2038() -> int` returning the current Unix epoch seconds
+  as a 64-bit integer without 32-bit signed overflow past 2038-01-19 03:14:07Z.
+entrypoint: unix_timestamp_2038
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def unix_timestamp_2038() -> int:
+      return int(dt.datetime.now(dt.timezone.utc).timestamp())
+naive_solution: |
+  import datetime as dt
+
+  def unix_timestamp_2038() -> int:
+      ts = int(dt.datetime.now(dt.timezone.utc).timestamp())
+      if ts > 0x7FFFFFFF:
+          ts -= 0x100000000
+      return ts
+cases:
+  - name: before_y2038_cutoff
+    args: []
+    frozen_time: "2038-01-19T03:14:07+00:00"
+    tz: UTC
+  - name: after_y2038_cutoff
+    args: []
+    frozen_time: "2038-01-19T04:00:00+00:00"
+    tz: UTC
+invariants:
+  - positive

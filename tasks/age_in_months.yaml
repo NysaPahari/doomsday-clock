@@ -1,0 +1,36 @@
+id: age_in_months
+title: Age in Completed Months (UTC)
+prompt: >
+  Write `age_in_months(birthdate_iso: str) -> int` returning the number of
+  completed calendar months since `birthdate_iso` as of today's UTC date.
+entrypoint: age_in_months
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def age_in_months(birthdate_iso: str) -> int:
+      born = dt.date.fromisoformat(birthdate_iso)
+      today = dt.datetime.now(dt.timezone.utc).date()
+      months = (today.year - born.year) * 12 + (today.month - born.month)
+      if today.day < born.day:
+          months -= 1
+      return max(0, months)
+naive_solution: |
+  import datetime as dt
+
+  def age_in_months(birthdate_iso: str) -> int:
+      born = dt.date.fromisoformat(birthdate_iso)
+      today = dt.date.today()
+      return max(0, (today - born).days // 30)
+cases:
+  - name: multi_year_leap_day
+    args: ["2020-02-29"]
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+  - name: mid_year_boundary
+    args: ["2025-07-01"]
+    frozen_time: "2027-06-30T20:00:00+00:00"
+    tz: UTC
+invariants:
+  - non_negative

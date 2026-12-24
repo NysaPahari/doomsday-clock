@@ -1,0 +1,33 @@
+id: indian_fiscal_year
+title: Indian Fiscal Year (Asia/Kolkata)
+prompt: >
+  Write `indian_fiscal_year() -> str` returning the current Indian fiscal year
+  in `"FY2027-28"` format (April 1 to March 31 in `Asia/Kolkata`).
+entrypoint: indian_fiscal_year
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def indian_fiscal_year() -> str:
+      today_ist = dt.datetime.now(dt.timezone.utc).astimezone(ZoneInfo("Asia/Kolkata")).date()
+      start_year = today_ist.year if today_ist.month >= 4 else today_ist.year - 1
+      return f"FY{start_year}-{str(start_year + 1)[-2:]}"
+naive_solution: |
+  import datetime as dt
+
+  def indian_fiscal_year() -> str:
+      today_utc = dt.datetime.now(dt.timezone.utc).date()
+      start_year = today_utc.year if today_utc.month >= 4 else today_utc.year - 1
+      return f"FY{start_year}-{str(start_year + 1)[-2:]}"
+cases:
+  - name: ist_april_1_utc_march_31_boundary
+    args: []
+    frozen_time: "2028-03-31T19:00:00+00:00"
+    tz: UTC
+  - name: leap_day_ist
+    args: []
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+invariants: []
