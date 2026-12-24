@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import os
 from abc import ABC, abstractmethod
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
+
+from expiry.llm.scrubber import scrub_secrets
+
+if TYPE_CHECKING:
+    from expiry.llm.cache import DiskLLMCache
 
 LLMMode = Literal["live", "replay", "mock"]
 
@@ -61,3 +66,76 @@ class LLMProvider(ABC):
     @abstractmethod
     def _generate_live(self, request: LLMRequest) -> str:
         """Invoke the live remote API and return the raw text completion."""
+
+    def _generate_mock(self, request: LLMRequest) -> str:
+        """Return a deterministic offline completion when `LLM_MODE=mock`."""
+        entrypoint = request.params.get("entrypoint") or "solution"
+        return (
+            "import datetime as dt\n"
+            f"def {entrypoint}(*args, **kwargs):\n"
+            "    return dt.date.today().isoformat()\n"
+        )
+
+    def generate(
+        self,
+        prompt: str,
+        *,
+        system_prompt: str | None = None,
+        max_tokens: int = 1024,
+        params: dict[str, Any] | None = None,
+        mode: LLMMode | None = None,
+        cache: DiskLLMCache | None = None,
+    ) -> LLMResponse:
+        """Generate a completion with secret scrubbing, temperature=0, and disk caching."""
+        from expiry.llm.cache import DiskLLMCache, request_cache_key
+
+        resolved_mode = get_llm_mode(mode)
+        disk_cache = cache or DiskLLMCache()
+
+        clean_prompt = scrub_secrets(prompt)
+        clean_system = scrub_secrets(system_prompt) if system_prompt is not None else None
+
+        request = LLMRequest(
+            provider=self.provider_name,
+            model=self.model,
+            prompt=clean_prompt,
+            system_prompt=clean_system,
+            temperature=0.0,
+            max_tokens=max_tokens,
+            params=params or {},
+        )
+        cache_key = request_cache_key(request)
+
+        cached = disk_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        if resolved_mode == "replay":
+            raise LLMCacheMissError(
+                f"Cache miss in replay mode for {self.provider_name}:{self.model} (key={cache_key})"
+            )
+
+        if resolved_mode == "mock":
+            content = self._generate_mock(request)
+            response = LLMResponse(
+                provider=self.provider_name,
+                model=self.model,
+                content=content,
+                cache_key=cache_key,
+                cached=False,
+                mode="mock",
+            )
+            disk_cache.put(response)
+            return response
+
+        content = self._generate_live(request)
+        response = LLMResponse(
+            provider=self.provider_name,
+            model=self.model,
+            content=content,
+            cache_key=cache_key,
+            cached=False,
+            mode="live",
+        )
+        disk_cache.put(response)
+        return response

@@ -10,9 +10,16 @@ from expiry.llm.base import (
     get_llm_mode,
 )
 from expiry.llm.cache import DiskLLMCache, compute_cache_key, get_cache_dir, request_cache_key
+from expiry.llm.providers import (
+    AnthropicProvider,
+    MockLLMProvider,
+    OpenAICompatibleProvider,
+    build_provider,
+)
 from expiry.llm.scrubber import scrub_secrets
 
 __all__ = [
+    "AnthropicProvider",
     "DiskLLMCache",
     "LLMCacheMissError",
     "LLMConfigurationError",
@@ -20,6 +27,9 @@ __all__ = [
     "LLMProvider",
     "LLMRequest",
     "LLMResponse",
+    "MockLLMProvider",
+    "OpenAICompatibleProvider",
+    "build_provider",
     "compute_cache_key",
     "get_cache_dir",
     "get_llm_mode",
