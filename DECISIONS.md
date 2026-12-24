@@ -14,3 +14,7 @@
 - **Differential type+value comparison:** Oracle B compares both `return_type` and `return_value` so Python `bool`/`int` aliasing (`True == 1`) cannot pass differential checks.
 - **Oracle E warnings:** Implemented via Python `ast` inspection (hardcoded years `2020..2099`, ISO date literals, `utcnow`/`utcfromtimestamp`, approximate `timedelta(days=30|365)`, and naive `now()`/`today()` mixed with aware APIs). All Oracle E findings set `is_warning=True` and `passed=True` so warnings never fail `OracleReport.passed`.
 - **Validity test execution:** `tests/test_tasks_validity.py` executes both `reference_solution` and `naive_solution` via `ALLOW_UNSAFE_SUBPROCESS=1` so `make check` runs without requiring Docker, while `tests/test_sandbox.py` continues to verify Docker isolation separately.
+
+## Housekeeping (Naming)
+
+- **Repository and package naming:** Set distribution name to `doomsday-clock` in `pyproject.toml`, Docker sandbox image to `doomsday-clock-sandbox` across `Makefile`, `expiry/sandbox/runner.py`, and tests, while keeping the display title `Expiry Date`, tagline `the Doomsday Clock for AI-written code`, and Python import package `expiry`.

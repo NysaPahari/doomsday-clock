@@ -1,6 +1,6 @@
 # Expiry Date
 
-Expiry Date stress-tests AI-written Python code under simulated dates and time zones, reports the earliest failing date with a minimal replayable example, proposes a fix, and retests it. Verdicts come from executing code, never from an LLM judging code.
+**The Doomsday Clock for AI-written code.** Expiry Date (`doomsday-clock`) stress-tests AI-written Python code under simulated dates and time zones, reports the earliest failing date with a minimal replayable example, proposes a fix, and retests it. Verdicts come from executing code, never from an LLM judging code.
 
 ## Current Status
 

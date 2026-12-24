@@ -1,4 +1,5 @@
-Project: Expiry Date. It stress-tests AI-written Python code under simulated dates and time zones, reports the earliest failing date with a minimal replayable example, proposes a fix, and retests it. Verdicts come from EXECUTING code, never from an LLM judging code.
+Project: Expiry Date (repo: doomsday-clock), the Doomsday Clock for AI-written code.
+It stress-tests AI-written Python code under simulated dates and time zones, reports the earliest failing date with a minimal replayable example, proposes a fix, and retests it. Verdicts come from EXECUTING code, never from an LLM judging code.
 
 Stack: Python 3.11+, FastAPI, vanilla HTML/CSS/JS (no build step), pytest, ruff, pydantic, PyYAML, time-machine, Docker sandbox. LLM providers behind one interface (Anthropic and OpenAI-compatible). Model IDs and keys come from env vars only. Temperature 0. Every LLM call is cached on disk. LLM_MODE = live | replay | mock.
 
