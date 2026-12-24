@@ -1,0 +1,35 @@
+id: next_weekday
+title: Next Occurrence of Target Weekday (UTC)
+prompt: >
+  Write `next_weekday(target_weekday: int) -> str` returning the next ISO date
+  strictly after today's UTC date with `date.weekday() == target_weekday`
+  (0=Monday .. 6=Sunday).
+entrypoint: next_weekday
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+
+  def next_weekday(target_weekday: int) -> str:
+      today = dt.datetime.now(dt.timezone.utc).date()
+      delta = (target_weekday - today.weekday()) % 7 or 7
+      return (today + dt.timedelta(days=delta)).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def next_weekday(target_weekday: int) -> str:
+      today = dt.date.today()
+      delta = (target_weekday - today.weekday()) % 7
+      return (today + dt.timedelta(days=delta)).isoformat()
+cases:
+  - name: same_weekday_leap_day
+    args: [1]
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
+  - name: year_end_boundary
+    args: [4]
+    frozen_time: "2027-12-31T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_date
+  - after_frozen_date

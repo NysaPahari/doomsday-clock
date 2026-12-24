@@ -1,0 +1,32 @@
+id: is_business_day
+title: Is Today a Business Day (UTC)
+prompt: >
+  Write `is_business_day() -> bool` returning True if today's UTC date is
+  Monday through Friday.
+entrypoint: is_business_day
+tz_invariant: true
+expected_type: bool
+reference_solution: |
+  import datetime as dt
+
+  def is_business_day() -> bool:
+      return dt.datetime.now(dt.timezone.utc).weekday() < 5
+naive_solution: |
+  import datetime as dt
+
+  def is_business_day() -> bool:
+      return dt.date.today().weekday() <= 5
+cases:
+  - name: year_end_saturday
+    args: []
+    frozen_time: "2028-01-01T12:00:00+00:00"
+    tz: UTC
+  - name: non_leap_century_sunday_boundary
+    args: []
+    frozen_time: "2100-02-28T23:30:00+00:00"
+    tz: UTC
+  - name: leap_day_tuesday
+    args: []
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
+invariants: []

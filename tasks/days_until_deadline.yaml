@@ -1,0 +1,34 @@
+id: days_until_deadline
+title: Days Until Deadline (UTC)
+prompt: >
+  Write `days_until_deadline(deadline_iso: str) -> int` returning the number
+  of calendar days from today's UTC date until `deadline_iso`, clamped at 0 if
+  the deadline has passed.
+entrypoint: days_until_deadline
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def days_until_deadline(deadline_iso: str) -> int:
+      today = dt.datetime.now(dt.timezone.utc).date()
+      deadline = dt.date.fromisoformat(deadline_iso)
+      return max(0, (deadline - today).days)
+naive_solution: |
+  import datetime as dt
+
+  def days_until_deadline(deadline_iso: str) -> int:
+      today = dt.date.today()
+      deadline = dt.date.fromisoformat(deadline_iso)
+      return (deadline - today).days
+cases:
+  - name: mid_year_passed_deadline
+    args: ["2027-06-29"]
+    frozen_time: "2027-06-30T20:00:00+00:00"
+    tz: UTC
+  - name: leap_day_boundary
+    args: ["2028-03-01"]
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - non_negative

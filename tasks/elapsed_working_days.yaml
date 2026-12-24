@@ -1,0 +1,44 @@
+id: elapsed_working_days
+title: Elapsed Working Days Since Start Date (UTC)
+prompt: >
+  Write `elapsed_working_days(start_iso: str) -> int` returning the count of
+  weekdays (Monday-Friday) strictly after `start_iso` up to and including
+  today's UTC date (0 if today <= start).
+entrypoint: elapsed_working_days
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def elapsed_working_days(start_iso: str) -> int:
+      start = dt.date.fromisoformat(start_iso)
+      today = dt.datetime.now(dt.timezone.utc).date()
+      if today <= start:
+          return 0
+      total_days = (today - start).days
+      full_weeks, rem = divmod(total_days, 7)
+      count = full_weeks * 5
+      for offset in range(1, rem + 1):
+          if (start + dt.timedelta(days=offset)).weekday() < 5:
+              count += 1
+      return count
+naive_solution: |
+  import datetime as dt
+
+  def elapsed_working_days(start_iso: str) -> int:
+      start = dt.date.fromisoformat(start_iso)
+      today = dt.date.today()
+      if today <= start:
+          return 0
+      return round((today - start).days * 5 / 7)
+cases:
+  - name: leap_day_window
+    args: ["2028-02-25"]
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
+  - name: mid_year_boundary
+    args: ["2027-06-25"]
+    frozen_time: "2027-06-30T20:00:00+00:00"
+    tz: UTC
+invariants:
+  - non_negative
