@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from expiry import __version__
 from expiry.bench import bench_main
+from expiry.shrinker import replay_main
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -71,6 +72,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run a cheap 2 tasks x 1 sample smoke check.",
     )
     bench_parser.set_defaults(func=bench_main)
+
+    replay_parser = subparsers.add_parser(
+        "replay",
+        help="Re-run a minimal failing case from a saved report.",
+    )
+    replay_parser.add_argument("report_id", help="Saved report identifier.")
+    replay_parser.add_argument("case_id", help="Case identifier inside the report.")
+    replay_parser.add_argument(
+        "--reports-dir",
+        default=None,
+        help="Directory containing saved replay reports (defaults to results/reports).",
+    )
+    replay_parser.set_defaults(func=replay_main)
     return parser
 
 
