@@ -16,7 +16,7 @@ from expiry.sandbox.models import DEFAULT_TIMEOUT_SECONDS, SandboxRequest, Sandb
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_IMAGE = os.environ.get("EXPIRY_SANDBOX_IMAGE", "expiry-sandbox:latest")
+DEFAULT_IMAGE = os.environ.get("EXPIRY_SANDBOX_IMAGE", "doomsday-clock-sandbox")
 SANDBOX_UID_GID = "10001:10001"
 MEMORY_LIMIT = "256m"
 CPU_LIMIT = "0.5"

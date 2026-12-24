@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "expiry-date"
+name = "doomsday-clock"
 version = "0.1.0"
 description = "Stress-test AI-written Python code under simulated dates and time zones."
 requires-python = ">=3.11"

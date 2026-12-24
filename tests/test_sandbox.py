@@ -21,7 +21,7 @@ from expiry.sandbox.harness import execute_payload
 
 
 def test_build_docker_command_enforces_hardened_flags() -> None:
-    cmd = build_docker_command(image="expiry-sandbox:latest", container_name="expiry-test-1")
+    cmd = build_docker_command(image="doomsday-clock-sandbox", container_name="expiry-test-1")
     joined = " ".join(cmd)
 
     assert "--rm" in cmd
@@ -35,7 +35,7 @@ def test_build_docker_command_enforces_hardened_flags() -> None:
     assert "--pids-limit 64" in joined
     assert "--cap-drop ALL" in joined
     assert "--security-opt no-new-privileges" in joined
-    assert cmd[-1] == "expiry-sandbox:latest"
+    assert cmd[-1] == "doomsday-clock-sandbox"
 
 
 def test_refuses_when_docker_unavailable_without_opt_in(

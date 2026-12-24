@@ -8,7 +8,7 @@ else
 	VENV_PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,$(PYTHON))
 endif
 
-SANDBOX_IMAGE ?= expiry-sandbox:latest
+SANDBOX_IMAGE ?= doomsday-clock-sandbox
 
 .PHONY: setup check test lint sandbox-build
 
