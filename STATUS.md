@@ -4,3 +4,4 @@
 - [x] Phase 2: Task schema, YAML loader, Oracles A-E, invariant library, first 5 tasks, and reference-vs-naive validity tests
 - [x] Phase 3: Remaining 15 tasks (20 total) with risky-instant cases and full validity suite
 - [x] Phase 4: LLM provider interface, disk cache, Anthropic & OpenAI-compatible providers, runner, bench with Wilson intervals, reproduce target, `.env.example`, and mock-mode E2E tests
+- [x] Phase 5: Secret scrubber, append-only audit log, analyzer proposals with human approval gate, single-process daily scan (2027-01-01..2040-12-31), shrinker + `expiry replay`, and plain-language impact explainer

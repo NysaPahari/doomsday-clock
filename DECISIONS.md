@@ -29,3 +29,9 @@
 - **LLM provider routing and env-only credentials:** `build_provider()` accepts `<provider>:<model>` or `<provider>` aliases (`anthropic`, `openai`, `mock`) and resolves model IDs and API keys exclusively from environment variables (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`). All live requests force `temperature=0.0` and run `scrub_secrets()` before sending text.
 - **Disk cache location:** `DiskLLMCache` stores content-addressed JSON entries under `.expiry_cache/` (overridable via `EXPIRY_CACHE_DIR`), keyed by SHA-256 of canonical `(provider, model, prompt, params)` including `temperature`, `max_tokens`, and `system_prompt`. `.expiry_cache/` is gitignored.
 - **Bench artifacts & `--smoke`:** `python -m expiry bench` writes `raw.jsonl`, `summary.json`, and `summary.md` under `results/runs/<timestamp>/` with Wilson 95% intervals (`z=1.96`) for failure rates and per-oracle breakdown, plus median earliest failing date. `--smoke` limits execution to the first 2 tasks x 1 sample for cheap live-key verification.
+
+## Phase 5
+
+- **Single-process daily scan:** `harness.py` supports `mode="scan"` to iterate daily from `2027-01-01` through `2040-12-31` (5,114 days) inside a single sandbox process using `time_machine.travel`, stopping on the earliest failing date rather than launching 5,114 separate containers/subprocesses.
+- **Human approval gate:** `propose_analysis()` scrubs secrets via `expiry/safety/scrubber.py` and always returns `AnalysisProposal(approved=False)`. `scan_earliest_failure()` enforces `require_approved(proposal)` when given a proposal, raising `ApprovalRequiredError` until `approve_proposal()` is called.
+- **Replay reports:** `shrink_failing_input()` minimizes failing `args`/`kwargs`, and `ReplayReport` JSON files are persisted under `results/reports/<report_id>.json` for deterministic `python -m expiry replay <report_id> <case_id>`.
