@@ -1,0 +1,34 @@
+id: last_day_of_month
+title: Last Day of Calendar Month
+prompt: >
+  Write `last_day_of_month(year: int, month: int) -> int` returning the number
+  of days in the given Gregorian year and month (28-31).
+entrypoint: last_day_of_month
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import calendar
+
+  def last_day_of_month(year: int, month: int) -> int:
+      return calendar.monthrange(year, month)[1]
+naive_solution: |
+  def last_day_of_month(year: int, month: int) -> int:
+      if month == 2:
+          return 29 if year % 4 == 0 else 28
+      if month in (4, 6, 9, 11):
+          return 30
+      return 31
+cases:
+  - name: leap_feb_2028
+    args: [2028, 2]
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+  - name: non_leap_century_2100
+    args: [2100, 2]
+    frozen_time: "2100-02-28T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - name: in_range
+    params:
+      min: 28
+      max: 31

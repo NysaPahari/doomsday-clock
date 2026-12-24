@@ -1,0 +1,41 @@
+id: billing_cycle_end
+title: End Date of Monthly Billing Cycle
+prompt: >
+  Write `billing_cycle_end(start_iso: str) -> str` returning the inclusive end
+  date (`YYYY-MM-DD`) of a 1-month billing cycle starting on `start_iso`
+  (one day before the clamped next-month anniversary).
+entrypoint: billing_cycle_end
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import calendar
+  import datetime as dt
+
+  def billing_cycle_end(start_iso: str) -> str:
+      d = dt.date.fromisoformat(start_iso)
+      year = d.year + (1 if d.month == 12 else 0)
+      month = 1 if d.month == 12 else d.month + 1
+      last_day = calendar.monthrange(year, month)[1]
+      next_anniversary = dt.date(year, month, min(d.day, last_day))
+      return (next_anniversary - dt.timedelta(days=1)).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def billing_cycle_end(start_iso: str) -> str:
+      d = dt.date.fromisoformat(start_iso)
+      return (d + dt.timedelta(days=29)).isoformat()
+cases:
+  - name: leap_february_start
+    args: ["2028-02-01"]
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+  - name: non_leap_century_feb
+    args: ["2100-02-01"]
+    frozen_time: "2100-02-28T23:30:00+00:00"
+    tz: UTC
+  - name: year_end_december
+    args: ["2027-12-01"]
+    frozen_time: "2027-12-31T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_date

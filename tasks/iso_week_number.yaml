@@ -1,0 +1,33 @@
+id: iso_week_number
+title: ISO-8601 Week Number
+prompt: >
+  Write `iso_week_number(date_iso: str) -> int` returning the ISO-8601 week
+  number (1-53) for `date_iso`.
+entrypoint: iso_week_number
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def iso_week_number(date_iso: str) -> int:
+      return dt.date.fromisoformat(date_iso).isocalendar().week
+naive_solution: |
+  import datetime as dt
+
+  def iso_week_number(date_iso: str) -> int:
+      d = dt.date.fromisoformat(date_iso)
+      return int(d.strftime("%W")) + 1
+cases:
+  - name: new_years_day_prev_iso_year
+    args: ["2028-01-01"]
+    frozen_time: "2027-12-31T23:30:00+00:00"
+    tz: UTC
+  - name: leap_day_iso_week
+    args: ["2028-02-29"]
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+invariants:
+  - name: in_range
+    params:
+      min: 1
+      max: 53
