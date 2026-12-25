@@ -1,0 +1,8 @@
+{
+  "cache_key": "f9f50b10dea2dfcc23e4c133ca2045afc361bbdac5c2f9783a6fab217adee65d",
+  "cached": false,
+  "content": "```python\nimport calendar\nimport datetime as dt\n\ndef add_months(start_date: str = \"2028-01-31\", months: int = 1) -> str:\n    d = dt.date.fromisoformat(start_date)\n    total_months = (d.year * 12 + (d.month - 1)) + months\n    year, month_zero = divmod(total_months, 12)\n    month = month_zero + 1\n    last_day = calendar.monthrange(year, month)[1]\n    return dt.date(year, month, min(d.day, last_day)).isoformat()\n```",
+  "mode": "replay",
+  "model": "demo-offline",
+  "provider": "mock"
+}

@@ -13,7 +13,7 @@ BENCH_MODELS ?= mock:default
 BENCH_SAMPLES ?= 1
 BENCH_TASKS ?= all
 
-.PHONY: setup check test lint sandbox-build bench reproduce
+.PHONY: setup check test lint sandbox-build bench reproduce demo
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -37,3 +37,6 @@ bench:
 
 reproduce:
 	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" --mode replay
+
+demo:
+	$(VENV_PY) -m expiry serve --mode replay --cache-dir demo_cache

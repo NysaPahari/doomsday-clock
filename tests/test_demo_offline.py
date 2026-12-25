@@ -1,0 +1,80 @@
+"""Offline reproducibility tests for the built-in demo example in replay mode."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from expiry.demo import DEMO_CACHE_DIR
+from expiry.server import create_app
+
+
+def test_offline_demo_reproducible_in_replay_mode(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr("expiry.sandbox.runner.docker_available", lambda: False)
+    monkeypatch.setenv("ALLOW_UNSAFE_SUBPROCESS", "1")
+
+    assert DEMO_CACHE_DIR.is_dir(), "demo_cache/ must exist with pre-recorded responses"
+
+    app = create_app(
+        results_dir=tmp_path / "runs",
+        reports_dir=tmp_path / "reports",
+        cache_dir=DEMO_CACHE_DIR,
+        audit_log_path=tmp_path / "audit.jsonl",
+        llm_mode="replay",
+    )
+    client = TestClient(app)
+
+    demo = client.get("/api/demo").json()
+
+    # 1. Analyze strictly from pre-recorded replay cache
+    proposal = client.post(
+        "/api/analyze",
+        json={"code": demo["code"], "description": demo["description"]},
+    ).json()
+    assert proposal["approved"] is False
+    assert proposal["entrypoint"] == "add_months"
+    pid = proposal["proposal_id"]
+
+    # 2. Approve proposed rules
+    approve_resp = client.post(
+        f"/api/proposals/{pid}/approve",
+        json={
+            "invariants": proposal["invariants"],
+            "risky_dates": proposal["risky_dates"],
+            "args": proposal["args"],
+            "kwargs": {},
+            "tz_invariant": True,
+            "approved_by": "demo-user",
+        },
+    )
+    assert approve_resp.status_code == 200
+
+    # 3. Run scan + oracles (explainer hits replay cache)
+    run_resp = client.post(f"/api/proposals/{pid}/run")
+    assert run_resp.status_code == 200, run_resp.text
+    run_data = run_resp.json()
+    assert run_data["passed"] is False
+    assert len(run_data["failures"]) >= 1
+    assert "timedelta(days=30 * months)" in run_data["failures"][0]["impact"]
+
+    # 4. Suggest fix (fixer hits replay cache and passes both original & held-out dates)
+    fix_resp = client.post(f"/api/reports/{run_data['report_id']}/fix", json={})
+    assert fix_resp.status_code == 200, fix_resp.text
+    fix_data = fix_resp.json()
+    assert fix_data["passed_original"] is True
+    assert fix_data["passed_held_out"] is True
+    assert fix_data["repair_succeeded"] is True
+    assert fix_data["approved"] is False
+
+    # 5. Approve fix
+    approve_fix = client.post(
+        f"/api/fixes/{fix_data['fix_id']}/approve",
+        json={"approved_by": "demo-user"},
+    )
+    assert approve_fix.status_code == 200
+    assert approve_fix.json()["approved"] is True

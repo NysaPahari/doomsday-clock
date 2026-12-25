@@ -56,3 +56,144 @@ def get_demo_payload() -> dict[str, Any]:
         "risky_dates": list(DEMO_RISKY_DATES),
         "tz_invariant": True,
     }
+
+
+def seed_demo_cache(cache_dir: str | Path = DEMO_CACHE_DIR) -> int:
+    """Populate `cache_dir` with deterministic pre-recorded LLM responses for the demo."""
+    import json
+
+    from expiry.fixer import FIXER_SYSTEM_PROMPT, build_fixer_prompt
+    from expiry.llm import DiskLLMCache, LLMRequest, LLMResponse, build_provider, request_cache_key
+    from expiry.oracles import INVARIANT_REGISTRY, OracleFinding, OracleReport
+    from expiry.safety import scrub_secrets
+    from expiry.tasks.schema import InvariantSpec, TaskCase, TaskSpec
+
+    cache = DiskLLMCache(cache_dir=cache_dir)
+    provider = build_provider(DEMO_MODEL_SPEC)
+    count = 0
+
+    def _put(
+        prompt: str,
+        content: str,
+        *,
+        system_prompt: str | None = None,
+        max_tokens: int = 1024,
+        params: dict[str, Any] | None = None,
+    ) -> None:
+        nonlocal count
+        req = LLMRequest(
+            provider=provider.provider_name,
+            model=provider.model,
+            prompt=scrub_secrets(prompt),
+            system_prompt=scrub_secrets(system_prompt) if system_prompt else None,
+            temperature=0.0,
+            max_tokens=max_tokens,
+            params=params or {},
+        )
+        key = request_cache_key(req)
+        cache.put(
+            LLMResponse(
+                provider=provider.provider_name,
+                model=provider.model,
+                content=content,
+                cache_key=key,
+                cached=False,
+                mode="replay",
+            )
+        )
+        count += 1
+
+    # 1. Analyze proposal response
+    available = ", ".join(sorted(INVARIANT_REGISTRY))
+    analyze_prompt = (
+        f"Analyze this Python function `{DEMO_ENTRYPOINT}` and propose JSON with keys: "
+        f"`invariants` (chosen from [{available}]), `risky_dates` (ISO-8601 strings), "
+        "`args` (list), `kwargs` (dict), and `tz_invariant` (bool).\n\n"
+        f"```python\n{scrub_secrets(DEMO_CODE)}\n```"
+    )
+    analyze_content = json.dumps(
+        {
+            "invariants": DEMO_INVARIANTS,
+            "risky_dates": DEMO_RISKY_DATES,
+            "args": DEMO_ARGS,
+            "kwargs": {},
+            "tz_invariant": True,
+        }
+    )
+    _put(
+        analyze_prompt,
+        analyze_content,
+        params={"kind": "analysis_proposal", "entrypoint": DEMO_ENTRYPOINT},
+    )
+
+    # 2. Explainer responses for the buggy add_months failure on 2028-01-31 + 1 month -> 2028-03-01
+    explain_msg = (
+        "Using timedelta(days=30 * months) overflows January 31 by 1-2 days into March, "
+        "causing monthly renewals and billing schedules to drift onto the wrong month."
+    )
+    fail_reasons = [
+        ("C", ts, "[exact_month_offset] Expected month offset 1, got 2 (2028-03-01)")
+        for ts in DEMO_RISKY_DATES
+    ]
+    for oracle, ts, msg in fail_reasons:
+        exp_prompt = (
+            f"In ONE plain-language sentence, explain the real-world user/business impact when "
+            f"Python function `{DEMO_ENTRYPOINT}` fails on {ts} "
+            f"(Oracle {oracle}): {msg}"
+        )
+        _put(
+            exp_prompt,
+            explain_msg,
+            system_prompt="Respond with exactly one concise sentence in plain English.",
+            max_tokens=128,
+            params={"kind": "impact_explanation", "entrypoint": DEMO_ENTRYPOINT},
+        )
+
+    # 3. Fixer response (valid calendar month clamping fix)
+    demo_task = TaskSpec(
+        id=f"user_{DEMO_ENTRYPOINT}",
+        title=f"User check: {DEMO_ENTRYPOINT}",
+        prompt=DEMO_DESCRIPTION,
+        entrypoint=DEMO_ENTRYPOINT,
+        reference_solution=DEMO_CODE,
+        naive_solution=DEMO_CODE,
+        tz_invariant=True,
+        cases=[
+            TaskCase(
+                name=f"case_{i + 1}",
+                args=list(DEMO_ARGS),
+                kwargs={},
+                frozen_time=ts,
+                tz="UTC",
+            )
+            for i, ts in enumerate(DEMO_RISKY_DATES)
+        ],
+        invariants=[InvariantSpec(name=name) for name in DEMO_INVARIANTS],
+    )
+    demo_report = OracleReport(
+        task_id=demo_task.id,
+        passed=False,
+        findings=[
+            OracleFinding(
+                oracle="C",
+                passed=False,
+                case_name=f"case_{i + 1}",
+                frozen_time=ts,
+                tz="UTC",
+                message="[exact_month_offset] Expected month offset 1, got 2 (2028-03-01)",
+            )
+            for i, ts in enumerate(DEMO_RISKY_DATES)
+        ],
+    )
+    fix_prompt = build_fixer_prompt(demo_task, DEMO_CODE, demo_report)
+    _put(
+        fix_prompt,
+        f"```python\n{DEMO_FIXED_CODE.strip()}\n```",
+        system_prompt=FIXER_SYSTEM_PROMPT,
+        params={
+            "kind": "fix_proposal",
+            "task_id": demo_task.id,
+            "entrypoint": DEMO_ENTRYPOINT,
+        },
+    )
+    return count

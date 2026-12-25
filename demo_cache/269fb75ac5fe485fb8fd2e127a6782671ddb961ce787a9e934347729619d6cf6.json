@@ -1,0 +1,8 @@
+{
+  "cache_key": "269fb75ac5fe485fb8fd2e127a6782671ddb961ce787a9e934347729619d6cf6",
+  "cached": false,
+  "content": "Using timedelta(days=30 * months) overflows January 31 by 1-2 days into March, causing monthly renewals and billing schedules to drift onto the wrong month.",
+  "mode": "replay",
+  "model": "demo-offline",
+  "provider": "mock"
+}

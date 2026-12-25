@@ -117,7 +117,7 @@ def _build_synthetic_task(proposal: AnalysisProposal, description: str) -> TaskS
         for i, ts in enumerate(dates)
     ]
     return TaskSpec(
-        id=f"user_{proposal.proposal_id}",
+        id=f"user_{proposal.entrypoint}",
         title=f"User check: {proposal.entrypoint}",
         prompt=description or f"Fix function `{proposal.entrypoint}` so all invariants pass.",
         entrypoint=proposal.entrypoint,
