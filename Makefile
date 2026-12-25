@@ -12,6 +12,7 @@ SANDBOX_IMAGE ?= doomsday-clock-sandbox
 BENCH_MODELS ?= mock:default
 BENCH_SAMPLES ?= 1
 BENCH_TASKS ?= all
+BENCH_FLAGS ?=
 
 .PHONY: setup check test lint sandbox-build bench reproduce demo
 
@@ -33,10 +34,10 @@ sandbox-build:
 	docker build -f Dockerfile.sandbox -t $(SANDBOX_IMAGE) .
 
 bench:
-	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)"
+	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" $(BENCH_FLAGS)
 
 reproduce:
-	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" --mode replay
+	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" --mode replay $(BENCH_FLAGS)
 
 demo:
 	$(VENV_PY) -m expiry serve --mode replay --cache-dir demo_cache

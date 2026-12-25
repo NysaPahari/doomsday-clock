@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -49,6 +50,9 @@ class LLMResponse(BaseModel):
     blocked_or_empty: bool = False
     finish_reason: str | None = None
     usage: dict[str, Any] | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    latency_ms: int | None = None
 
 
 def get_llm_mode(explicit: str | None = None) -> LLMMode:
@@ -138,9 +142,16 @@ class LLMProvider(ABC):
             disk_cache.put(response)
             return response
 
+        started = time.monotonic()
         content = self._generate_live(request)
+        latency_ms = int((time.monotonic() - started) * 1000)
         finish_reason = getattr(self, "_last_finish_reason", None)
         usage = getattr(self, "_last_usage", None)
+        in_tok = None
+        out_tok = None
+        if isinstance(usage, dict):
+            in_tok = usage.get("prompt_tokens") or usage.get("input_tokens")
+            out_tok = usage.get("completion_tokens") or usage.get("output_tokens")
         is_empty = not bool(content.strip()) or finish_reason in {"content_filter", "safety"}
         response = LLMResponse(
             provider=self.provider_name,
@@ -152,6 +163,9 @@ class LLMProvider(ABC):
             blocked_or_empty=is_empty,
             finish_reason=finish_reason,
             usage=usage,
+            input_tokens=int(in_tok) if in_tok is not None else None,
+            output_tokens=int(out_tok) if out_tok is not None else None,
+            latency_ms=latency_ms,
         )
         disk_cache.put(response)
         return response

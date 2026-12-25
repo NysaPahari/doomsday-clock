@@ -67,6 +67,7 @@ class ModelSummary(BaseModel):
     failure_rate: RateWithCI
     oracle_breakdown: dict[str, RateWithCI] = Field(default_factory=dict)
     warning_count: int = 0
+    empty_or_blocked_count: int = 0
     median_earliest_failing_date: str | None = None
     repair_success_rate: RateWithCI = Field(
         default_factory=lambda: RateWithCI(count=0, total=0, rate=0.0, ci_95=(0.0, 0.0))
@@ -105,6 +106,7 @@ def aggregate_records(
 
         oracle_counts: Counter[str] = Counter()
         warning_count = 0
+        empty_or_blocked_count = 0
         failing_dates: list[str] = []
         repair_attempted = 0
         repair_succeeded = 0
@@ -113,6 +115,8 @@ def aggregate_records(
             for oracle in rec.failed_oracles:
                 oracle_counts[oracle] += 1
             warning_count += len(rec.report.warnings)
+            if rec.generation_error or not rec.code.strip():
+                empty_or_blocked_count += 1
             if not rec.passed and rec.earliest_failing_date:
                 failing_dates.append(rec.earliest_failing_date)
             if rec.repair_attempted:
@@ -142,6 +146,7 @@ def aggregate_records(
             ),
             oracle_breakdown=breakdown,
             warning_count=warning_count,
+            empty_or_blocked_count=empty_or_blocked_count,
             median_earliest_failing_date=median_iso_date(failing_dates),
             repair_success_rate=RateWithCI(
                 count=repair_succeeded,
@@ -173,9 +178,9 @@ def render_summary_markdown(summary: BenchSummary) -> str:
         f"- **Samples per task:** {summary.samples}",
         "",
         "| Model | Failed / Total | Failure Rate (95% Wilson CI) | "
-        "Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | "
+        "Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Empty/Blocked | "
         "Median Earliest Failing Date | Repair Success (95% Wilson CI) |",
-        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
+        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |",
     ]
     for model_name, ms in summary.models.items():
         fr = ms.failure_rate
@@ -196,7 +201,7 @@ def render_summary_markdown(summary: BenchSummary) -> str:
             f"{fr.rate:.1%} ({ci_lo:.1%}–{ci_hi:.1%}) | "
             f"{oa.count} ({oa.rate:.1%}) | {ob.count} ({ob.rate:.1%}) | "
             f"{oc.count} ({oc.rate:.1%}) | {od.count} ({od.rate:.1%}) | "
-            f"{ms.warning_count} | `{med}` | {repair_cell} |"
+            f"{ms.warning_count} | {ms.empty_or_blocked_count} | `{med}` | {repair_cell} |"
         )
     lines.extend(
         [

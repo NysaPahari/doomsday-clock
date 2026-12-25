@@ -184,6 +184,9 @@ def test_openai_provider_retries_429_with_exponential_backoff(
     assert delays == [0.5, 1.0]
     assert resp.blocked_or_empty is False
     assert resp.usage == {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+    assert resp.input_tokens == 10
+    assert resp.output_tokens == 5
+    assert resp.latency_ms is not None and resp.latency_ms >= 0
 
 
 def test_empty_or_blocked_response_records_failed_generation_without_crashing(
