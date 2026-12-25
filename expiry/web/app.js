@@ -181,6 +181,173 @@
     }
   }
 
+  function datePercentOnTimeline(isoDate, startIso = "2027-01-01", endIso = "2040-12-31") {
+    const startMs = Date.parse(startIso);
+    const endMs = Date.parse(endIso);
+    const targetMs = Date.parse(isoDate);
+    if (Number.isNaN(targetMs) || endMs <= startMs) return 50;
+    const pct = ((targetMs - startMs) / (endMs - startMs)) * 100;
+    return Math.max(2, Math.min(98, pct));
+  }
+
+  function renderTimeline(timeline, scan) {
+    const start = timeline.start || "2027-01-01";
+    const end = timeline.end || "2040-12-31";
+    const markers = timeline.markers || [];
+    const wrapper = document.createElement("div");
+    wrapper.className = "timeline-wrapper";
+    wrapper.setAttribute("role", "region");
+    wrapper.setAttribute("aria-label", "2027 to 2040 failure timeline");
+
+    const summary = document.createElement("p");
+    summary.className = "hint";
+    summary.textContent = scan.passed
+      ? `✓ Scanned ${scan.dates_checked} daily dates (${start} to ${end}) with no failures.`
+      : `✗ Earliest failure detected at ${scan.earliest_failing_date || "unknown date"} after checking ${scan.dates_checked} daily dates.`;
+
+    const track = document.createElement("div");
+    track.className = "timeline-track";
+
+    markers.forEach((m, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "timeline-marker";
+      btn.style.left = `${datePercentOnTimeline(m.date, start, end)}%`;
+      btn.textContent = "!";
+      btn.setAttribute(
+        "aria-label",
+        `Failure marker ${idx + 1}: Oracle ${m.oracle} on ${m.date}. ${m.message}`
+      );
+      btn.title = `${m.date} (Oracle ${m.oracle}): ${m.message}`;
+      btn.addEventListener("click", () => {
+        const card = document.getElementById(`failure-card-${m.case_id}`);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.focus();
+        }
+      });
+      track.appendChild(btn);
+    });
+
+    const axis = document.createElement("div");
+    axis.className = "timeline-axis";
+    ["2027", "2030", "2034", "2038", "2040"].forEach((year) => {
+      const span = document.createElement("span");
+      span.textContent = year;
+      axis.appendChild(span);
+    });
+
+    wrapper.append(summary, track, axis);
+    els.timelineContainer.innerHTML = "";
+    els.timelineContainer.appendChild(wrapper);
+  }
+
+  function renderFailures(failures) {
+    els.failuresContainer.innerHTML = "";
+    if (!failures || failures.length === 0) {
+      const clean = document.createElement("p");
+      clean.className = "badge badge-pass";
+      clean.innerHTML = `<span aria-hidden="true">&#10003;</span> No failures detected across tested dates and time zones`;
+      els.failuresContainer.appendChild(clean);
+      return;
+    }
+
+    failures.forEach((f) => {
+      const card = document.createElement("article");
+      card.className = "failure-card";
+      card.id = `failure-card-${f.case_id}`;
+      card.tabIndex = -1;
+      card.setAttribute("aria-label", `Failure ${f.case_id} on ${f.frozen_time || "unknown date"}`);
+
+      const header = document.createElement("div");
+      header.className = "failure-card-header";
+      header.innerHTML = `
+        <span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> Failed · Oracle ${f.oracle}</span>
+        <span><strong>Date:</strong> <code>${f.frozen_time || "N/A"}</code> (${f.tz})</span>
+      `;
+
+      const impact = document.createElement("p");
+      impact.className = "failure-impact";
+      impact.textContent = f.impact;
+
+      const detail = document.createElement("p");
+      detail.textContent = f.message;
+
+      const replayBox = document.createElement("div");
+      replayBox.className = "replay-box";
+      const codeEl = document.createElement("code");
+      codeEl.textContent = f.replay_command;
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn btn-secondary";
+      copyBtn.textContent = "Copy Replay";
+      copyBtn.setAttribute("aria-label", `Copy replay command for ${f.case_id}`);
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(f.replay_command);
+          setBanner("✓", `Copied replay command: ${f.replay_command}`);
+        } catch {
+          setBanner("⚠", `Replay command: ${f.replay_command}`);
+        }
+      });
+      replayBox.append(codeEl, copyBtn);
+
+      card.append(header, impact, detail, replayBox);
+      els.failuresContainer.appendChild(card);
+    });
+  }
+
+  function renderWarnings(warnings) {
+    els.warningsContainer.innerHTML = "";
+    if (!warnings || warnings.length === 0) return;
+    const box = document.createElement("div");
+    box.className = "warning-list";
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Static stale-assumption warnings");
+    const heading = document.createElement("strong");
+    heading.innerHTML = `<span aria-hidden="true">&#9888;</span> Static Warnings (Oracle E — informational, not failures)`;
+    const ul = document.createElement("ul");
+    warnings.forEach((w) => {
+      const li = document.createElement("li");
+      li.textContent = w.message;
+      ul.appendChild(li);
+    });
+    box.append(heading, ul);
+    els.warningsContainer.appendChild(box);
+  }
+
+  async function handleRunScan() {
+    if (!state.proposal || !state.proposal.approved) {
+      setBanner("⚠", "Approve rules before running the scan.");
+      return;
+    }
+    els.runScanBtn.disabled = true;
+    setBanner("⏳", "Running 2027–2040 daily scan and approved oracles in sandbox...");
+    try {
+      const data = await apiJson(`/api/proposals/${state.proposal.proposal_id}/run`, {
+        method: "POST",
+      });
+      state.runData = data;
+      els.resultsSection.hidden = false;
+      if (data.passed) {
+        setBadge(els.runStatusBadge, "pass", "&#10003;", "Passed");
+        els.fixTriggerRow.hidden = true;
+        setBanner("✓", "Scan completed with no failures found.");
+      } else {
+        setBadge(els.runStatusBadge, "fail", "&#10007;", `Failed (${data.failures.length})`);
+        els.fixTriggerRow.hidden = false;
+        setBanner("✗", `Found ${data.failures.length} failure(s). Inspect timeline or click Suggest Fix.`);
+      }
+      renderTimeline(data.timeline, data.scan);
+      renderFailures(data.failures);
+      renderWarnings(data.warnings);
+    } catch (err) {
+      setBanner("✗", `Run failed: ${err.message}`);
+    } finally {
+      els.runScanBtn.disabled = false;
+    }
+  }
+
   async function init() {
     try {
       const health = await apiJson("/api/health");
@@ -191,6 +358,7 @@
     els.loadDemoBtn.addEventListener("click", loadDemo);
     els.analyzeForm.addEventListener("submit", handleAnalyze);
     els.approveRulesBtn.addEventListener("click", handleApproveRules);
+    els.runScanBtn.addEventListener("click", handleRunScan);
   }
 
   window.ExpiryApp = { state, els, setBanner, setBadge, apiJson };

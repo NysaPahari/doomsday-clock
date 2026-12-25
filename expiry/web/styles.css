@@ -278,3 +278,107 @@ textarea {
   font-size: 0.875rem;
   margin-top: 2rem;
 }
+
+/* 2027-2040 timeline & failure cards */
+.timeline-wrapper {
+  margin: 1rem 0 1.25rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.timeline-track {
+  position: relative;
+  height: 36px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  border: 1px solid #94a3b8;
+  margin: 0.75rem 0;
+}
+
+.timeline-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--fail-border);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timeline-marker:hover,
+.timeline-marker:focus-visible {
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
+.timeline-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.failure-card {
+  border: 2px solid var(--fail-border);
+  background: var(--fail-bg);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.failure-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.failure-impact {
+  margin: 0.4rem 0 0.65rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.replay-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.65rem;
+}
+
+.replay-box code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  flex: 1 1 260px;
+  word-break: break-all;
+}
+
+.warning-list {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  color: var(--warn-text);
+}
+
+.warning-list ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.25rem;
+}
