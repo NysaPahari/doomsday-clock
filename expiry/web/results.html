@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchmark Results — Expiry Date</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <div>
+        <h1 class="brand-title">Expiry Date</h1>
+        <p class="brand-tagline">The Doomsday Clock for AI-written code</p>
+      </div>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/">Analyzer</a></li>
+          <li><a href="/results" aria-current="page">Benchmark Results</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <section class="card" aria-labelledby="bench-heading">
+      <div class="section-header">
+        <h2 id="bench-heading">Saved Benchmark Runs (<code>results/runs/</code>)</h2>
+        <button id="refresh-results-btn" type="button" class="btn btn-secondary">
+          Refresh Results
+        </button>
+      </div>
+      <div id="results-status" class="status-banner" role="status" aria-live="polite">
+        &#9203; Loading benchmark results...
+      </div>
+      <div id="results-root"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <p>
+        Every number on this page is loaded directly from real benchmark runs in <code>results/runs/</code>.
+        Python only. A clean result means no failure was found under the tested dates, time zones, and oracles — not a safety guarantee.
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/results.js"></script>
+</body>
+</html>

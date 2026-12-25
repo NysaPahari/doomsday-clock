@@ -434,3 +434,41 @@ textarea {
   color: #93c5fd;
   font-weight: 700;
 }
+
+/* Benchmark results table */
+.run-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1rem;
+  background: var(--surface);
+}
+
+.run-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.results-table th,
+.results-table td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.results-table th {
+  background: #f1f5f9;
+  color: var(--text);
+  font-weight: 700;
+}
