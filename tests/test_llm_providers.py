@@ -97,3 +97,44 @@ def test_missing_api_key_raises_in_live_mode(
 
     with pytest.raises(LLMConfigurationError, match="ANTHROPIC_API_KEY"):
         anth.generate("hello", mode="live", cache=cache)
+
+
+def test_independent_benchmark_samples_create_separate_cache_entries(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from expiry.llm import LLMProvider, LLMRequest
+    from expiry.runner import evaluate_task_with_llm
+    from expiry.tasks import get_task
+
+    monkeypatch.setattr("expiry.sandbox.runner.docker_available", lambda: False)
+    monkeypatch.setenv("ALLOW_UNSAFE_SUBPROCESS", "1")
+
+    seen_temperatures: list[float] = []
+
+    class _RecordingMockProvider(LLMProvider):
+        provider_name = "mock"
+
+        def __init__(self) -> None:
+            super().__init__(model="recording-mock")
+
+        def _generate_live(self, request: LLMRequest) -> str:
+            return self._generate_mock(request)
+
+        def _generate_mock(self, request: LLMRequest) -> str:
+            seen_temperatures.append(request.temperature)
+            idx = request.params.get("sample_index", 0)
+            return f"def add_months(start_date, months):\n    return '2028-02-2{idx}'\n"
+
+    task = get_task("add_months")
+    provider = _RecordingMockProvider()
+    cache = DiskLLMCache(cache_dir=tmp_path)
+
+    records = [
+        evaluate_task_with_llm(task, provider, sample_index=i, mode="mock", cache=cache)
+        for i in (1, 2, 3)
+    ]
+    keys = {r.cache_key for r in records}
+    assert len(keys) == 3
+    assert len(list(tmp_path.glob("*.json"))) == 3
+    assert seen_temperatures == [0.7, 0.7, 0.7]

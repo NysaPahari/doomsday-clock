@@ -81,12 +81,13 @@ class LLMProvider(ABC):
         prompt: str,
         *,
         system_prompt: str | None = None,
+        temperature: float = 0.0,
         max_tokens: int = 1024,
         params: dict[str, Any] | None = None,
         mode: LLMMode | None = None,
         cache: DiskLLMCache | None = None,
     ) -> LLMResponse:
-        """Generate a completion with secret scrubbing, temperature=0, and disk caching."""
+        """Generate a completion with secret scrubbing, temperature control, and disk caching."""
         from expiry.llm.cache import DiskLLMCache, request_cache_key
 
         resolved_mode = get_llm_mode(mode)
@@ -100,7 +101,7 @@ class LLMProvider(ABC):
             model=self.model,
             prompt=clean_prompt,
             system_prompt=clean_system,
-            temperature=0.0,
+            temperature=temperature,
             max_tokens=max_tokens,
             params=params or {},
         )

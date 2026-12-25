@@ -51,7 +51,7 @@ class AnthropicProvider(LLMProvider):
         body: dict[str, Any] = {
             "model": request.model,
             "max_tokens": request.max_tokens,
-            "temperature": 0.0,
+            "temperature": request.temperature,
             "messages": [{"role": "user", "content": request.prompt}],
         }
         if request.system_prompt:
@@ -122,7 +122,7 @@ class OpenAICompatibleProvider(LLMProvider):
             json={
                 "model": request.model,
                 "messages": messages,
-                "temperature": 0.0,
+                "temperature": request.temperature,
                 "max_tokens": request.max_tokens,
             },
             timeout=self.timeout_seconds,

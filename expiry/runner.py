@@ -78,6 +78,7 @@ def evaluate_task_with_llm(
     response = provider.generate(
         prompt,
         system_prompt=SYSTEM_PROMPT,
+        temperature=0.7,
         params={
             "task_id": task.id,
             "entrypoint": task.entrypoint,
