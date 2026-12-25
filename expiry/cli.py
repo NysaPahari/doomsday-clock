@@ -10,6 +10,20 @@ from expiry.bench import bench_main
 from expiry.shrinker import replay_main
 
 
+def serve_main(args: argparse.Namespace) -> int:
+    """CLI handler for `python -m expiry serve`."""
+    import uvicorn
+
+    from expiry.server import create_app
+
+    app = create_app(
+        cache_dir=args.cache_dir,
+        llm_mode=args.mode,
+    )
+    uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="expiry",
@@ -90,6 +104,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory containing saved replay reports (defaults to results/reports).",
     )
     replay_parser.set_defaults(func=replay_main)
+
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help="Run the Expiry Date FastAPI web server.",
+    )
+    serve_parser.add_argument("--host", default="127.0.0.1", help="Bind host.")
+    serve_parser.add_argument("--port", type=int, default=8000, help="Bind port.")
+    serve_parser.add_argument(
+        "--mode",
+        choices=["live", "replay", "mock"],
+        default=None,
+        help="Override LLM_MODE env var.",
+    )
+    serve_parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help="Override disk LLM cache directory.",
+    )
+    serve_parser.set_defaults(func=serve_main)
     return parser
 
 

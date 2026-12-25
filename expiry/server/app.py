@@ -1,0 +1,559 @@
+"""FastAPI server for Expiry Date (doomsday-clock)."""
+
+from __future__ import annotations
+
+import difflib
+import json
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from expiry import __version__
+from expiry.analyzer import (
+    AnalysisProposal,
+    ApprovalRequiredError,
+    approve_proposal,
+    propose_analysis,
+    require_approved,
+)
+from expiry.bench import DEFAULT_RESULTS_DIR
+from expiry.demo import DEMO_MODEL_SPEC, get_demo_payload
+from expiry.explainer import explain_failure
+from expiry.fixer import FixApprovalRequiredError, FixProposal, apply_fix, approve_fix, propose_fix
+from expiry.llm import DiskLLMCache, LLMMode, build_provider, get_llm_mode
+from expiry.oracles import (
+    INVARIANT_REGISTRY,
+    OracleFinding,
+    OracleReport,
+    check_oracle_a,
+    check_oracle_c,
+    check_oracle_d,
+    check_oracle_e,
+)
+from expiry.runner import DateScanResult, scan_earliest_failure
+from expiry.safety import AuditLogger
+from expiry.sandbox import DockerSandboxRunner, SandboxRequest
+from expiry.shrinker import DEFAULT_REPORTS_DIR, ReplayCase, ReplayReport, save_replay_report
+from expiry.tasks.schema import InvariantSpec, TaskCase, TaskSpec
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+
+
+class AnalyzeRequest(BaseModel):
+    code: str = Field(min_length=1)
+    description: str = ""
+    entrypoint: str | None = None
+    model: str | None = None
+
+
+class ApproveProposalRequest(BaseModel):
+    invariants: list[InvariantSpec] = Field(default_factory=list)
+    risky_dates: list[str] = Field(default_factory=list)
+    args: list[Any] = Field(default_factory=list)
+    kwargs: dict[str, Any] = Field(default_factory=dict)
+    tz_invariant: bool = True
+    approved_by: str = "human"
+
+
+class SuggestFixRequest(BaseModel):
+    model: str | None = None
+
+
+class ApproveFixRequest(BaseModel):
+    approved_by: str = "human"
+
+
+class FailureCard(BaseModel):
+    case_id: str
+    oracle: str
+    frozen_time: str | None = None
+    tz: str = "UTC"
+    message: str
+    impact: str
+    replay_command: str
+
+
+class RunResponse(BaseModel):
+    report_id: str
+    proposal_id: str
+    passed: bool
+    scan: DateScanResult
+    failures: list[FailureCard] = Field(default_factory=list)
+    warnings: list[OracleFinding] = Field(default_factory=list)
+    timeline: dict[str, Any]
+
+
+class FixResponse(BaseModel):
+    fix_id: str
+    report_id: str
+    original_code: str
+    proposed_code: str
+    diff: str
+    passed_original: bool
+    passed_held_out: bool
+    repair_succeeded: bool
+    before_passed: bool
+    after_passed: bool
+    approved: bool = False
+    approved_by: str | None = None
+    approved_at: str | None = None
+
+
+def _build_synthetic_task(proposal: AnalysisProposal, description: str) -> TaskSpec:
+    dates = proposal.risky_dates or ["2028-02-29T12:00:00+00:00"]
+    cases = [
+        TaskCase(
+            name=f"case_{i + 1}",
+            args=list(proposal.args),
+            kwargs=dict(proposal.kwargs),
+            frozen_time=ts,
+            tz="UTC",
+        )
+        for i, ts in enumerate(dates)
+    ]
+    return TaskSpec(
+        id=f"user_{proposal.proposal_id}",
+        title=f"User check: {proposal.entrypoint}",
+        prompt=description or f"Fix function `{proposal.entrypoint}` so all invariants pass.",
+        entrypoint=proposal.entrypoint,
+        reference_solution=proposal.code,
+        naive_solution=proposal.code,
+        tz_invariant=proposal.tz_invariant,
+        cases=cases,
+        invariants=proposal.invariants,
+    )
+
+
+def _run_user_invariants_only(
+    task: TaskSpec,
+    code: str,
+    sandbox: DockerSandboxRunner,
+) -> OracleReport:
+    """Evaluate user-submitted code with Oracles A, C, D, and E (no reference solution)."""
+    findings: list[OracleFinding] = []
+    warnings = check_oracle_e(code)
+    for case in task.cases:
+        res = sandbox.run(
+            SandboxRequest(
+                code=code,
+                func_name=task.entrypoint,
+                args=case.args,
+                kwargs=case.kwargs,
+                frozen_time=case.frozen_time,
+                tz=case.tz,
+            )
+        )
+        findings.append(check_oracle_a(res, case.expected_type or task.expected_type, case))
+        if task.invariants:
+            findings.extend(check_oracle_c(res, task.invariants, case))
+    if task.tz_invariant and task.cases:
+        findings.append(check_oracle_d(code, task.entrypoint, task.cases[0], sandbox))
+
+    hard_failures = [f for f in findings if not f.is_warning and not f.passed]
+    dated = [f for f in hard_failures if f.frozen_time]
+    earliest = (
+        min(dated, key=lambda f: f.frozen_time or "")
+        if dated
+        else (hard_failures[0] if hard_failures else None)
+    )
+    return OracleReport(
+        task_id=task.id,
+        passed=len(hard_failures) == 0,
+        findings=findings,
+        warnings=warnings,
+        earliest_failure=earliest,
+    )
+
+
+def create_app(
+    *,
+    results_dir: str | Path | None = None,
+    reports_dir: str | Path | None = None,
+    cache_dir: str | Path | None = None,
+    audit_log_path: str | Path | None = None,
+    llm_mode: LLMMode | None = None,
+    sandbox_runner: DockerSandboxRunner | None = None,
+) -> FastAPI:
+    """Create and configure the Expiry Date FastAPI application."""
+    app = FastAPI(
+        title="Expiry Date",
+        description="The Doomsday Clock for AI-written code.",
+        version=__version__,
+    )
+
+    resolved_results_dir = Path(results_dir) if results_dir is not None else DEFAULT_RESULTS_DIR
+    resolved_reports_dir = Path(reports_dir) if reports_dir is not None else DEFAULT_REPORTS_DIR
+    disk_cache = DiskLLMCache(cache_dir=cache_dir)
+    audit = AuditLogger(log_path=audit_log_path)
+    sandbox = sandbox_runner or DockerSandboxRunner()
+
+    proposals: dict[str, AnalysisProposal] = {}
+    descriptions: dict[str, str] = {}
+    run_records: dict[str, dict[str, Any]] = {}
+    fix_proposals: dict[str, tuple[FixProposal, str, bool]] = {}
+
+    if WEB_DIR.is_dir():
+        app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+    @app.get("/", response_class=HTMLResponse)
+    def index_page() -> Any:
+        index_file = WEB_DIR / "index.html"
+        if index_file.is_file():
+            return FileResponse(index_file)
+        return HTMLResponse("<h1>Expiry Date</h1><p>Frontend assets not found.</p>")
+
+    @app.get("/results", response_class=HTMLResponse)
+    def results_page() -> Any:
+        res_file = WEB_DIR / "results.html"
+        if res_file.is_file():
+            return FileResponse(res_file)
+        return HTMLResponse("<h1>Expiry Date Results</h1><p>Results page not found.</p>")
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "llm_mode": get_llm_mode(llm_mode),
+            "invariants": sorted(INVARIANT_REGISTRY),
+        }
+
+    @app.get("/api/demo")
+    def demo_example() -> dict[str, Any]:
+        return get_demo_payload()
+
+    @app.post("/api/analyze", response_model=AnalysisProposal)
+    def analyze_code(req: AnalyzeRequest) -> AnalysisProposal:
+        mode = get_llm_mode(llm_mode)
+        provider = build_provider(req.model or DEMO_MODEL_SPEC)
+        proposal = propose_analysis(
+            req.code,
+            entrypoint=req.entrypoint,
+            provider=provider,
+            mode=mode,
+            cache=disk_cache,
+            audit_logger=audit,
+        )
+        proposals[proposal.proposal_id] = proposal
+        descriptions[proposal.proposal_id] = req.description
+        return proposal
+
+    @app.post("/api/proposals/{proposal_id}/approve", response_model=AnalysisProposal)
+    def approve_rules(proposal_id: str, req: ApproveProposalRequest) -> AnalysisProposal:
+        existing = proposals.get(proposal_id)
+        if existing is None:
+            raise HTTPException(status_code=404, detail=f"Proposal {proposal_id!r} not found")
+        approved = approve_proposal(
+            existing,
+            approved_by=req.approved_by,
+            invariants=req.invariants,
+            risky_dates=req.risky_dates,
+            args=req.args,
+            kwargs=req.kwargs,
+            tz_invariant=req.tz_invariant,
+            audit_logger=audit,
+        )
+        proposals[proposal_id] = approved
+        return approved
+
+    @app.post("/api/proposals/{proposal_id}/run", response_model=RunResponse)
+    def run_proposal(proposal_id: str) -> RunResponse:
+        proposal = proposals.get(proposal_id)
+        if proposal is None:
+            raise HTTPException(status_code=404, detail=f"Proposal {proposal_id!r} not found")
+        try:
+            require_approved(proposal)
+        except ApprovalRequiredError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+        mode = get_llm_mode(llm_mode)
+        provider = build_provider(DEMO_MODEL_SPEC)
+        description = descriptions.get(proposal_id, "")
+        task = _build_synthetic_task(proposal, description)
+
+        scan = scan_earliest_failure(
+            proposal.code,
+            proposal.entrypoint,
+            args=proposal.args,
+            kwargs=proposal.kwargs,
+            invariants=proposal.invariants,
+            proposal=proposal,
+            sandbox_runner=sandbox,
+            audit_logger=audit,
+        )
+        oracle_report = _run_user_invariants_only(task, proposal.code, sandbox)
+
+        report_id = uuid.uuid4().hex[:12]
+        replay_cases: list[ReplayCase] = []
+        failure_cards: list[FailureCard] = []
+        markers: list[dict[str, Any]] = []
+
+        if not scan.passed and scan.earliest_failing_date:
+            cid = "scan-earliest"
+            replay_cases.append(
+                ReplayCase(
+                    case_id=cid,
+                    code=proposal.code,
+                    entrypoint=proposal.entrypoint,
+                    args=list(proposal.args),
+                    kwargs=dict(proposal.kwargs),
+                    frozen_time=scan.earliest_failing_date,
+                    tz="UTC",
+                    invariants=proposal.invariants,
+                )
+            )
+            impact = explain_failure(
+                proposal.entrypoint,
+                oracle=scan.failed_oracle,
+                frozen_time=scan.earliest_failing_date,
+                error_message=scan.reason,
+                provider=provider,
+                mode=mode,
+                cache=disk_cache,
+            )
+            failure_cards.append(
+                FailureCard(
+                    case_id=cid,
+                    oracle=scan.failed_oracle or "C",
+                    frozen_time=scan.earliest_failing_date,
+                    tz="UTC",
+                    message=scan.reason,
+                    impact=impact,
+                    replay_command=f"python -m expiry replay {report_id} {cid}",
+                )
+            )
+            markers.append(
+                {
+                    "case_id": cid,
+                    "date": scan.earliest_failing_date,
+                    "oracle": scan.failed_oracle or "C",
+                    "message": scan.reason,
+                }
+            )
+
+        hard_failures = [f for f in oracle_report.findings if not f.is_warning and not f.passed]
+        for idx, finding in enumerate(hard_failures):
+            cid = f"case-{idx + 1}"
+            replay_cases.append(
+                ReplayCase(
+                    case_id=cid,
+                    code=proposal.code,
+                    entrypoint=proposal.entrypoint,
+                    args=list(proposal.args),
+                    kwargs=dict(proposal.kwargs),
+                    frozen_time=finding.frozen_time,
+                    tz=finding.tz or "UTC",
+                    invariants=proposal.invariants,
+                )
+            )
+            impact = explain_failure(
+                proposal.entrypoint,
+                oracle=finding.oracle,
+                frozen_time=finding.frozen_time,
+                error_message=finding.message,
+                provider=provider,
+                mode=mode,
+                cache=disk_cache,
+            )
+            failure_cards.append(
+                FailureCard(
+                    case_id=cid,
+                    oracle=finding.oracle,
+                    frozen_time=finding.frozen_time,
+                    tz=finding.tz or "UTC",
+                    message=finding.message,
+                    impact=impact,
+                    replay_command=f"python -m expiry replay {report_id} {cid}",
+                )
+            )
+            if finding.frozen_time:
+                markers.append(
+                    {
+                        "case_id": cid,
+                        "date": finding.frozen_time,
+                        "oracle": finding.oracle,
+                        "message": finding.message,
+                    }
+                )
+
+        if replay_cases:
+            save_replay_report(
+                ReplayReport(report_id=report_id, cases=replay_cases),
+                reports_dir=resolved_reports_dir,
+            )
+
+        overall_passed = scan.passed and oracle_report.passed
+        run_records[report_id] = {
+            "proposal": proposal,
+            "task": task,
+            "report": oracle_report,
+            "passed": overall_passed,
+        }
+
+        return RunResponse(
+            report_id=report_id,
+            proposal_id=proposal_id,
+            passed=overall_passed,
+            scan=scan,
+            failures=failure_cards,
+            warnings=oracle_report.warnings,
+            timeline={
+                "start": "2027-01-01",
+                "end": "2040-12-31",
+                "markers": markers,
+            },
+        )
+
+    @app.post("/api/reports/{report_id}/fix", response_model=FixResponse)
+    def suggest_fix(report_id: str, req: SuggestFixRequest | None = None) -> FixResponse:
+        record = run_records.get(report_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"Report {report_id!r} not found")
+
+        proposal: AnalysisProposal = record["proposal"]
+        task: TaskSpec = record["task"]
+        initial_report: OracleReport = record["report"]
+        before_passed: bool = record["passed"]
+
+        mode = get_llm_mode(llm_mode)
+        model_spec = (req.model if req and req.model else None) or DEMO_MODEL_SPEC
+        provider = build_provider(model_spec)
+
+        fix_prop = propose_fix(
+            task,
+            proposal.code,
+            initial_report,
+            provider=provider,
+            mode=mode,
+            cache=disk_cache,
+            sandbox_runner=sandbox,
+            audit_logger=audit,
+        )
+        # Re-evaluate proposed code without comparing against the buggy user code as reference.
+        after_original = _run_user_invariants_only(task, fix_prop.proposed_code, sandbox)
+        held_out_task = task.model_copy(
+            update={
+                "id": f"{task.id}__held_out",
+                "cases": [
+                    TaskCase(
+                        name="held_out_leap",
+                        args=list(proposal.args),
+                        kwargs=dict(proposal.kwargs),
+                        frozen_time="2032-02-29T23:30:00+00:00",
+                        tz="UTC",
+                    ),
+                    TaskCase(
+                        name="held_out_y2038",
+                        args=list(proposal.args),
+                        kwargs=dict(proposal.kwargs),
+                        frozen_time="2038-01-19T03:15:00+00:00",
+                        tz="UTC",
+                    ),
+                ],
+            }
+        )
+        after_held_out = _run_user_invariants_only(held_out_task, fix_prop.proposed_code, sandbox)
+        updated_prop = fix_prop.model_copy(
+            update={
+                "original_report": after_original,
+                "held_out_report": after_held_out,
+                "passed_original": after_original.passed,
+                "passed_held_out": after_held_out.passed,
+                "repair_succeeded": after_original.passed and after_held_out.passed,
+            }
+        )
+
+        diff_lines = list(
+            difflib.unified_diff(
+                proposal.code.splitlines(keepends=True),
+                updated_prop.proposed_code.splitlines(keepends=True),
+                fromfile="before.py",
+                tofile="after.py",
+            )
+        )
+        diff_text = "".join(diff_lines) or "# No code differences."
+
+        fix_proposals[updated_prop.proposal_id] = (updated_prop, report_id, before_passed)
+        return FixResponse(
+            fix_id=updated_prop.proposal_id,
+            report_id=report_id,
+            original_code=updated_prop.original_code,
+            proposed_code=updated_prop.proposed_code,
+            diff=diff_text,
+            passed_original=updated_prop.passed_original,
+            passed_held_out=updated_prop.passed_held_out,
+            repair_succeeded=updated_prop.repair_succeeded,
+            before_passed=before_passed,
+            after_passed=updated_prop.repair_succeeded,
+            approved=False,
+        )
+
+    @app.post("/api/fixes/{fix_id}/approve", response_model=FixResponse)
+    def approve_and_apply_fix(fix_id: str, req: ApproveFixRequest) -> FixResponse:
+        entry = fix_proposals.get(fix_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail=f"Fix {fix_id!r} not found")
+        fix_prop, report_id, before_passed = entry
+
+        approved = approve_fix(fix_prop, approved_by=req.approved_by, audit_logger=audit)
+        try:
+            applied = apply_fix(approved, target_path=None, audit_logger=audit)
+        except FixApprovalRequiredError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+        fix_proposals[fix_id] = (approved, report_id, before_passed)
+        diff_text = "".join(
+            difflib.unified_diff(
+                approved.original_code.splitlines(keepends=True),
+                applied.splitlines(keepends=True),
+                fromfile="before.py",
+                tofile="after.py",
+            )
+        )
+        return FixResponse(
+            fix_id=approved.proposal_id,
+            report_id=report_id,
+            original_code=approved.original_code,
+            proposed_code=applied,
+            diff=diff_text or "# No code differences.",
+            passed_original=approved.passed_original,
+            passed_held_out=approved.passed_held_out,
+            repair_succeeded=approved.repair_succeeded,
+            before_passed=before_passed,
+            after_passed=approved.repair_succeeded,
+            approved=True,
+            approved_by=approved.approved_by,
+            approved_at=approved.approved_at,
+        )
+
+    @app.get("/api/results")
+    def list_results() -> dict[str, Any]:
+        runs: list[dict[str, Any]] = []
+        if resolved_results_dir.is_dir():
+            for run_dir in sorted(resolved_results_dir.iterdir(), reverse=True):
+                summary_file = run_dir / "summary.json"
+                if run_dir.is_dir() and summary_file.is_file():
+                    try:
+                        data = json.loads(summary_file.read_text(encoding="utf-8"))
+                        runs.append(data)
+                    except json.JSONDecodeError:
+                        continue
+        return {"runs": runs}
+
+    @app.get("/api/results/{run_id}")
+    def get_result(run_id: str) -> dict[str, Any]:
+        run_dir = resolved_results_dir / run_id
+        summary_file = run_dir / "summary.json"
+        if not summary_file.is_file():
+            raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
+        summary = json.loads(summary_file.read_text(encoding="utf-8"))
+        md_file = run_dir / "summary.md"
+        markdown = md_file.read_text(encoding="utf-8") if md_file.is_file() else ""
+        return {"summary": summary, "markdown": markdown}
+
+    return app
