@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from expiry import __version__
 from expiry.bench import bench_main
+from expiry.llm import DEFAULT_BENCH_JOBS
 from expiry.shrinker import replay_main
 
 
@@ -89,6 +90,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--repair",
         action="store_true",
         help="Propose repairs for failing samples and measure repair success rate.",
+    )
+    bench_parser.add_argument(
+        "--jobs",
+        type=int,
+        default=DEFAULT_BENCH_JOBS,
+        help=f"Maximum concurrent workers (default: {DEFAULT_BENCH_JOBS}).",
     )
     bench_parser.set_defaults(func=bench_main)
 

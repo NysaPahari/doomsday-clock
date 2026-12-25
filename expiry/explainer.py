@@ -2,7 +2,16 @@
 
 from __future__ import annotations
 
-from expiry.llm import DiskLLMCache, LLMMode, LLMProvider, MockLLMProvider, get_llm_mode
+from expiry.llm import (
+    DEFAULT_HELPER_TEMPERATURE,
+    DiskLLMCache,
+    LLMMode,
+    LLMProvider,
+    MockLLMProvider,
+    build_provider,
+    get_helper_model,
+    get_llm_mode,
+)
 from expiry.safety import scrub_secrets
 
 
@@ -39,7 +48,12 @@ def explain_failure(
             "which can cause incorrect calculations or service disruptions on that date."
         )
 
-    llm = provider or MockLLMProvider(model="mock-explainer")
+    if provider is not None:
+        llm = provider
+    elif resolved_mode == "mock":
+        llm = MockLLMProvider(model="mock-explainer")
+    else:
+        llm = build_provider(get_helper_model())
     prompt = (
         f"In ONE plain-language sentence, explain the real-world user/business impact when "
         f"Python function `{clean_entry}` fails on {frozen_time or 'a future date'} "
@@ -48,6 +62,7 @@ def explain_failure(
     resp = llm.generate(
         prompt,
         system_prompt="Respond with exactly one concise sentence in plain English.",
+        temperature=DEFAULT_HELPER_TEMPERATURE,
         max_tokens=128,
         params={"kind": "impact_explanation", "entrypoint": clean_entry},
         mode=resolved_mode,

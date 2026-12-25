@@ -11,7 +11,16 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from expiry.llm import DiskLLMCache, LLMMode, LLMProvider, MockLLMProvider, get_llm_mode
+from expiry.llm import (
+    DEFAULT_HELPER_TEMPERATURE,
+    DiskLLMCache,
+    LLMMode,
+    LLMProvider,
+    MockLLMProvider,
+    build_provider,
+    get_helper_model,
+    get_llm_mode,
+)
 from expiry.oracles.invariants import INVARIANT_REGISTRY
 from expiry.safety import AuditLogger, scrub_secrets
 from expiry.tasks.schema import InvariantSpec
@@ -96,7 +105,12 @@ def propose_analysis(
     clean_code = scrub_secrets(code)
     resolved_entry = entrypoint or _infer_entrypoint(clean_code)
     resolved_mode = get_llm_mode(mode)
-    llm = provider or MockLLMProvider(model="mock-analyzer")
+    if provider is not None:
+        llm = provider
+    elif resolved_mode == "mock":
+        llm = MockLLMProvider(model="mock-analyzer")
+    else:
+        llm = build_provider(get_helper_model())
     proposal_id = uuid.uuid4().hex[:12]
 
     invariants: list[InvariantSpec] = []
@@ -115,6 +129,7 @@ def propose_analysis(
         )
         resp = llm.generate(
             prompt,
+            temperature=DEFAULT_HELPER_TEMPERATURE,
             params={"kind": "analysis_proposal", "entrypoint": resolved_entry},
             mode=resolved_mode,
             cache=cache,

@@ -44,6 +44,7 @@ def request_cache_key(request: LLMRequest) -> str:
         "temperature": request.temperature,
         "max_tokens": request.max_tokens,
         "system_prompt": request.system_prompt,
+        **({"reasoning_effort": request.reasoning_effort} if request.reasoning_effort else {}),
         **request.params,
     }
     return compute_cache_key(

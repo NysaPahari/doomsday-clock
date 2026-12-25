@@ -6,13 +6,20 @@ import datetime as dt
 import json
 import math
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 from expiry.fixer import propose_fix
-from expiry.llm import DiskLLMCache, LLMMode, build_provider, get_llm_mode
+from expiry.llm import (
+    DEFAULT_BENCH_JOBS,
+    DiskLLMCache,
+    LLMMode,
+    build_provider,
+    get_llm_mode,
+)
 from expiry.runner import EvaluationRecord, evaluate_task_with_llm
 from expiry.sandbox import DockerSandboxRunner
 from expiry.tasks import DEFAULT_TASKS_DIR, TaskSpec, get_task, load_tasks_dir
@@ -71,6 +78,7 @@ class BenchSummary(BaseModel):
 
     run_id: str
     mode: LLMMode
+    model_ids: list[str] = Field(default_factory=list)
     tasks: list[str]
     samples: int
     models: dict[str, ModelSummary]
@@ -146,6 +154,7 @@ def aggregate_records(
     return BenchSummary(
         run_id=run_id,
         mode=mode,
+        model_ids=list(summaries.keys()),
         tasks=task_ids,
         samples=samples,
         models=summaries,
@@ -154,10 +163,12 @@ def aggregate_records(
 
 def render_summary_markdown(summary: BenchSummary) -> str:
     """Render a human-readable Markdown report from `BenchSummary`."""
+    model_list = ", ".join(f"`{m}`" for m in (summary.model_ids or list(summary.models.keys())))
     lines = [
         f"# Expiry Date Benchmark Summary (`{summary.run_id}`)",
         "",
         f"- **Mode:** `{summary.mode}`",
+        f"- **Models:** {model_list}",
         f"- **Tasks ({len(summary.tasks)}):** {', '.join(summary.tasks)}",
         f"- **Samples per task:** {summary.samples}",
         "",
@@ -233,6 +244,7 @@ def run_benchmark(
     cache_dir: str | Path | None = None,
     sandbox_runner: DockerSandboxRunner | None = None,
     repair: bool = False,
+    jobs: int = DEFAULT_BENCH_JOBS,
 ) -> tuple[Path, BenchSummary]:
     """Run benchmark across `models` x `tasks` x `samples` and write artifacts."""
     resolved_mode = get_llm_mode(mode)
@@ -243,39 +255,53 @@ def run_benchmark(
     cache = DiskLLMCache(cache_dir=cache_dir)
     sandbox = sandbox_runner or DockerSandboxRunner()
 
-    records: list[EvaluationRecord] = []
+    providers = [build_provider(model_spec) for model_spec in models]
+    work_items = [
+        (provider, task, sample_idx)
+        for provider in providers
+        for task in tasks
+        for sample_idx in range(samples)
+    ]
+
+    def _run_one(item: tuple[Any, TaskSpec, int]) -> EvaluationRecord:
+        provider, task, sample_idx = item
+        rec = evaluate_task_with_llm(
+            task,
+            provider,
+            sample_index=sample_idx,
+            mode=resolved_mode,
+            cache=cache,
+            sandbox_runner=sandbox,
+        )
+        if repair and not rec.passed and rec.code.strip():
+            fix_prop = propose_fix(
+                task,
+                rec.code,
+                rec.report,
+                provider=provider,
+                mode=resolved_mode,
+                cache=cache,
+                sandbox_runner=sandbox,
+            )
+            rec = rec.model_copy(
+                update={
+                    "repair_attempted": True,
+                    "repair_succeeded": fix_prop.repair_succeeded,
+                }
+            )
+        return rec
+
+    max_workers = max(1, jobs)
+    if max_workers == 1 or len(work_items) <= 1:
+        records = [_run_one(item) for item in work_items]
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            records = list(pool.map(_run_one, work_items))
+
     raw_path = target_dir / "raw.jsonl"
     with raw_path.open("w", encoding="utf-8") as raw_file:
-        for model_spec in models:
-            provider = build_provider(model_spec)
-            for task in tasks:
-                for sample_idx in range(samples):
-                    rec = evaluate_task_with_llm(
-                        task,
-                        provider,
-                        sample_index=sample_idx,
-                        mode=resolved_mode,
-                        cache=cache,
-                        sandbox_runner=sandbox,
-                    )
-                    if repair and not rec.passed:
-                        fix_prop = propose_fix(
-                            task,
-                            rec.code,
-                            rec.report,
-                            provider=provider,
-                            mode=resolved_mode,
-                            cache=cache,
-                            sandbox_runner=sandbox,
-                        )
-                        rec = rec.model_copy(
-                            update={
-                                "repair_attempted": True,
-                                "repair_succeeded": fix_prop.repair_succeeded,
-                            }
-                        )
-                    records.append(rec)
-                    raw_file.write(json.dumps(rec.model_dump(mode="json")) + "\n")
+        for rec in records:
+            raw_file.write(json.dumps(rec.model_dump(mode="json")) + "\n")
 
     summary = aggregate_records(
         records,
@@ -341,6 +367,7 @@ def bench_main(args: Any) -> int:
         out_dir=args.out_dir,
         cache_dir=args.cache_dir,
         repair=getattr(args, "repair", False),
+        jobs=getattr(args, "jobs", DEFAULT_BENCH_JOBS),
     )
     print(f"Benchmark complete: {out_dir}")
     for model_name, ms in summary.models.items():

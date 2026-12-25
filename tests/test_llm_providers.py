@@ -137,4 +137,82 @@ def test_independent_benchmark_samples_create_separate_cache_entries(
     keys = {r.cache_key for r in records}
     assert len(keys) == 3
     assert len(list(tmp_path.glob("*.json"))) == 3
-    assert seen_temperatures == [0.7, 0.7, 0.7]
+    assert seen_temperatures == [1.0, 1.0, 1.0]
+
+
+def test_openai_provider_retries_429_with_exponential_backoff(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    attempts = 0
+    delays: list[float] = []
+
+    def fake_post(url: str, *, headers: dict[str, str], json: dict[str, Any], timeout: float):
+        nonlocal attempts
+        attempts += 1
+        req = httpx.Request("POST", url)
+        if attempts < 3:
+            return httpx.Response(429, json={"error": "rate_limited"}, request=req)
+        assert json["reasoning_effort"] == "medium"
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": "```python\ndef f(): return 1\n```"},
+                    }
+                ],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+            },
+            request=req,
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key-placeholder")
+
+    provider = OpenAICompatibleProvider(
+        model="gemini-helium",
+        backoff_base_seconds=0.5,
+        sleep_fn=delays.append,
+    )
+    assert provider.base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
+
+    cache = DiskLLMCache(cache_dir=tmp_path)
+    resp = provider.generate("Write f", reasoning_effort="medium", mode="live", cache=cache)
+    assert attempts == 3
+    assert delays == [0.5, 1.0]
+    assert resp.blocked_or_empty is False
+    assert resp.usage == {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+
+
+def test_empty_or_blocked_response_records_failed_generation_without_crashing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from expiry.llm import LLMProvider, LLMRequest
+    from expiry.runner import evaluate_task_with_llm
+    from expiry.tasks import get_task
+
+    class _EmptyMockProvider(LLMProvider):
+        provider_name = "mock"
+
+        def __init__(self) -> None:
+            super().__init__(model="gemini-4-neon")
+
+        def _generate_live(self, request: LLMRequest) -> str:
+            return ""
+
+        def _generate_mock(self, request: LLMRequest) -> str:
+            return "   "
+
+    task = get_task("add_months")
+    provider = _EmptyMockProvider()
+    cache = DiskLLMCache(cache_dir=tmp_path)
+
+    rec = evaluate_task_with_llm(task, provider, mode="mock", cache=cache)
+    assert rec.passed is False
+    assert rec.model == "gemini-4-neon"
+    assert rec.failed_oracles == ["A"]
+    assert rec.generation_error is not None
+    assert "Empty or blocked" in rec.generation_error

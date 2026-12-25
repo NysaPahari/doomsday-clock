@@ -10,6 +10,19 @@ from expiry.llm.base import (
     get_llm_mode,
 )
 from expiry.llm.cache import DiskLLMCache, compute_cache_key, get_cache_dir, request_cache_key
+from expiry.llm.config import (
+    DEFAULT_BENCH_JOBS,
+    DEFAULT_BENCH_MODELS,
+    DEFAULT_BENCH_REASONING_EFFORT,
+    DEFAULT_BENCH_TEMPERATURE,
+    DEFAULT_GEMINI_BASE_URL,
+    DEFAULT_HELPER_MODEL,
+    DEFAULT_HELPER_TEMPERATURE,
+    get_bench_models_default,
+    get_bench_reasoning_effort,
+    get_helper_model,
+    load_dotenv_once,
+)
 from expiry.llm.providers import (
     AnthropicProvider,
     MockLLMProvider,
@@ -19,6 +32,13 @@ from expiry.llm.providers import (
 from expiry.llm.scrubber import scrub_secrets
 
 __all__ = [
+    "DEFAULT_BENCH_JOBS",
+    "DEFAULT_BENCH_MODELS",
+    "DEFAULT_BENCH_REASONING_EFFORT",
+    "DEFAULT_BENCH_TEMPERATURE",
+    "DEFAULT_GEMINI_BASE_URL",
+    "DEFAULT_HELPER_MODEL",
+    "DEFAULT_HELPER_TEMPERATURE",
     "AnthropicProvider",
     "DiskLLMCache",
     "LLMCacheMissError",
@@ -31,8 +51,12 @@ __all__ = [
     "OpenAICompatibleProvider",
     "build_provider",
     "compute_cache_key",
+    "get_bench_models_default",
+    "get_bench_reasoning_effort",
     "get_cache_dir",
+    "get_helper_model",
     "get_llm_mode",
+    "load_dotenv_once",
     "request_cache_key",
     "scrub_secrets",
 ]

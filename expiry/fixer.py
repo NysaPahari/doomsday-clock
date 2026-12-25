@@ -8,7 +8,16 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from expiry.llm import DiskLLMCache, LLMMode, LLMProvider, MockLLMProvider, get_llm_mode
+from expiry.llm import (
+    DEFAULT_HELPER_TEMPERATURE,
+    DiskLLMCache,
+    LLMMode,
+    LLMProvider,
+    MockLLMProvider,
+    build_provider,
+    get_helper_model,
+    get_llm_mode,
+)
 from expiry.oracles import OracleReport, run_oracles
 from expiry.runner import strip_code_fences
 from expiry.safety import AuditLogger, scrub_secrets
@@ -123,12 +132,18 @@ def propose_fix(
 ) -> FixProposal:
     """Ask the LLM to repair `failing_code` and retest on original + held-out cases."""
     resolved_mode = get_llm_mode(mode)
-    llm = provider or MockLLMProvider(model="mock-fixer")
+    if provider is not None:
+        llm = provider
+    elif resolved_mode == "mock":
+        llm = MockLLMProvider(model="mock-fixer")
+    else:
+        llm = build_provider(get_helper_model())
     prompt = build_fixer_prompt(task, failing_code, initial_report)
 
     response = llm.generate(
         prompt,
         system_prompt=FIXER_SYSTEM_PROMPT,
+        temperature=DEFAULT_HELPER_TEMPERATURE,
         params={
             "kind": "fix_proposal",
             "task_id": task.id,

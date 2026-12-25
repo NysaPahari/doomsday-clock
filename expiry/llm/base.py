@@ -33,6 +33,7 @@ class LLMRequest(BaseModel):
     system_prompt: str | None = None
     temperature: float = 0.0
     max_tokens: int = 1024
+    reasoning_effort: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -45,6 +46,9 @@ class LLMResponse(BaseModel):
     cache_key: str
     cached: bool = False
     mode: LLMMode = "live"
+    blocked_or_empty: bool = False
+    finish_reason: str | None = None
+    usage: dict[str, Any] | None = None
 
 
 def get_llm_mode(explicit: str | None = None) -> LLMMode:
@@ -83,13 +87,16 @@ class LLMProvider(ABC):
         system_prompt: str | None = None,
         temperature: float = 0.0,
         max_tokens: int = 1024,
+        reasoning_effort: str | None = None,
         params: dict[str, Any] | None = None,
         mode: LLMMode | None = None,
         cache: DiskLLMCache | None = None,
     ) -> LLMResponse:
         """Generate a completion with secret scrubbing, temperature control, and disk caching."""
         from expiry.llm.cache import DiskLLMCache, request_cache_key
+        from expiry.llm.config import load_dotenv_once
 
+        load_dotenv_once()
         resolved_mode = get_llm_mode(mode)
         disk_cache = cache or DiskLLMCache()
 
@@ -103,6 +110,7 @@ class LLMProvider(ABC):
             system_prompt=clean_system,
             temperature=temperature,
             max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
             params=params or {},
         )
         cache_key = request_cache_key(request)
@@ -125,11 +133,15 @@ class LLMProvider(ABC):
                 cache_key=cache_key,
                 cached=False,
                 mode="mock",
+                blocked_or_empty=not bool(content.strip()),
             )
             disk_cache.put(response)
             return response
 
         content = self._generate_live(request)
+        finish_reason = getattr(self, "_last_finish_reason", None)
+        usage = getattr(self, "_last_usage", None)
+        is_empty = not bool(content.strip()) or finish_reason in {"content_filter", "safety"}
         response = LLMResponse(
             provider=self.provider_name,
             model=self.model,
@@ -137,6 +149,9 @@ class LLMProvider(ABC):
             cache_key=cache_key,
             cached=False,
             mode="live",
+            blocked_or_empty=is_empty,
+            finish_reason=finish_reason,
+            usage=usage,
         )
         disk_cache.put(response)
         return response

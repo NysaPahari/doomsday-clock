@@ -8,8 +8,14 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from expiry.analyzer import AnalysisProposal, require_approved
-from expiry.llm import DiskLLMCache, LLMMode, LLMProvider
-from expiry.oracles import OracleReport, run_oracles
+from expiry.llm import (
+    DEFAULT_BENCH_TEMPERATURE,
+    DiskLLMCache,
+    LLMMode,
+    LLMProvider,
+    get_bench_reasoning_effort,
+)
+from expiry.oracles import OracleFinding, OracleReport, run_oracles
 from expiry.safety import AuditLogger
 from expiry.sandbox import DockerSandboxRunner, SandboxRequest
 from expiry.tasks.schema import InvariantSpec, TaskSpec
@@ -59,6 +65,8 @@ class EvaluationRecord(BaseModel):
     passed: bool
     failed_oracles: list[str] = Field(default_factory=list)
     earliest_failing_date: str | None = None
+    generation_error: str | None = None
+    usage: dict[str, Any] | None = None
     repair_attempted: bool = False
     repair_succeeded: bool | None = None
     report: OracleReport
@@ -72,13 +80,17 @@ def evaluate_task_with_llm(
     mode: LLMMode | None = None,
     cache: DiskLLMCache | None = None,
     sandbox_runner: DockerSandboxRunner | None = None,
+    temperature: float = DEFAULT_BENCH_TEMPERATURE,
+    reasoning_effort: str | None = None,
 ) -> EvaluationRecord:
     """Generate code for `task` via `provider`, strip fences, and run Oracles A-E."""
     prompt = build_generation_prompt(task)
+    effort = reasoning_effort if reasoning_effort is not None else get_bench_reasoning_effort()
     response = provider.generate(
         prompt,
         system_prompt=SYSTEM_PROMPT,
-        temperature=0.7,
+        temperature=temperature,
+        reasoning_effort=effort,
         params={
             "task_id": task.id,
             "entrypoint": task.entrypoint,
@@ -88,6 +100,43 @@ def evaluate_task_with_llm(
         cache=cache,
     )
     code = strip_code_fences(response.content)
+    if response.blocked_or_empty or not code.strip():
+        reason = (
+            f"Empty or blocked LLM response (finish_reason={response.finish_reason!r})"
+            if response.finish_reason
+            else "Empty or blocked LLM response"
+        )
+        finding = OracleFinding(
+            oracle="A",
+            passed=False,
+            case_name="generation",
+            message=reason,
+            details={"finish_reason": response.finish_reason},
+        )
+        report = OracleReport(
+            task_id=task.id,
+            passed=False,
+            findings=[finding],
+            warnings=[],
+            earliest_failure=finding,
+        )
+        return EvaluationRecord(
+            task_id=task.id,
+            model=provider.model,
+            provider=provider.provider_name,
+            sample_index=sample_index,
+            cache_key=response.cache_key,
+            cached=response.cached,
+            mode=response.mode,
+            code="",
+            passed=False,
+            failed_oracles=["A"],
+            earliest_failing_date=None,
+            generation_error=reason,
+            usage=response.usage,
+            report=report,
+        )
+
     report = run_oracles(task, code, runner=sandbox_runner)
     failed_oracles = sorted(
         {f.oracle for f in report.findings if not f.is_warning and not f.passed}
@@ -107,6 +156,8 @@ def evaluate_task_with_llm(
         passed=report.passed,
         failed_oracles=failed_oracles,
         earliest_failing_date=earliest_date,
+        generation_error=None,
+        usage=response.usage,
         report=report,
     )
 
