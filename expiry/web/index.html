@@ -85,7 +85,14 @@
         </div>
         <div class="field">
           <label for="args-input">Positional args (JSON array)</label>
-          <input id="args-input" type="text" value="[]" spellcheck="false" />
+          <input
+            id="args-input"
+            type="text"
+            value="[]"
+            spellcheck="false"
+            aria-describedby="args-help"
+          />
+          <small id="args-help" class="field-help">Example: ["2028-01-31", 1]</small>
         </div>
       </div>
 
@@ -96,7 +103,16 @@
 
       <div class="field">
         <label for="risky-dates-input">Risky dates to test (one ISO-8601 timestamp per line)</label>
-        <textarea id="risky-dates-input" rows="4" class="code-textarea" spellcheck="false"></textarea>
+        <textarea
+          id="risky-dates-input"
+          rows="4"
+          class="code-textarea"
+          spellcheck="false"
+          aria-describedby="risky-dates-help"
+        ></textarea>
+        <small id="risky-dates-help" class="field-help">
+          Include leap days, year ends, DST changes, or 2038 timestamps.
+        </small>
       </div>
 
       <div class="field checkbox-inline">

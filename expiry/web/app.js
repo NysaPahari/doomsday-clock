@@ -120,6 +120,7 @@
       return;
     }
     els.analyzeBtn.disabled = true;
+    els.analyzeBtn.setAttribute("aria-busy", "true");
     setBanner("⏳", "Analyzing code and proposing rules (no code executed yet)...");
     try {
       const proposal = await apiJson("/api/analyze", {
@@ -137,6 +138,7 @@
       setBanner("✗", `Analysis failed: ${err.message}`);
     } finally {
       els.analyzeBtn.disabled = false;
+      els.analyzeBtn.removeAttribute("aria-busy");
     }
   }
 
@@ -224,6 +226,17 @@
         if (card) {
           card.scrollIntoView({ behavior: "smooth", block: "center" });
           card.focus();
+        }
+      });
+      btn.addEventListener("keydown", (event) => {
+        const allMarkers = Array.from(track.querySelectorAll(".timeline-marker"));
+        const pos = allMarkers.indexOf(btn);
+        if (event.key === "ArrowRight" && pos < allMarkers.length - 1) {
+          event.preventDefault();
+          allMarkers[pos + 1].focus();
+        } else if (event.key === "ArrowLeft" && pos > 0) {
+          event.preventDefault();
+          allMarkers[pos - 1].focus();
         }
       });
       track.appendChild(btn);
