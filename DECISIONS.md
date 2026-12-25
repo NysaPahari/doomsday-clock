@@ -47,3 +47,9 @@
 - **Deterministic offline demo (`make demo`):** Committed 6 pre-recorded JSON cache entries in `demo_cache/` generated via `seed_demo_cache()` for the buggy `add_months` example (`mock:demo-offline`). Synthetic user tasks use `user_<entrypoint>` as their ID so cache keys remain identical across server restarts in `LLM_MODE=replay`.
 - **User-code evaluation without a reference solution:** For user-pasted code in the web UI, the server runs the single-process 2027–2040 daily scan plus Oracles A, C, D, and E (without comparing against a reference solution) and evaluates suggested fixes on both the original cases and held-out dates (`2032-02-29`, `2038-01-19`).
 - **Accessibility:** Vanilla HTML/CSS/JS with no build step; every status indicator pairs an `aria-hidden` icon with explicit text, includes skip-to-content link, semantic landmarks, `aria-live="polite"` status banner, `:focus-visible` outlines, ArrowLeft/ArrowRight navigation across timeline markers, and AA-contrast colours.
+
+## Phase 8
+
+- **No fabricated benchmark numbers:** `README.md` and `docs/MODELS_AND_DATA.md` use the explicit placeholder `[RESULTS PENDING: run make bench]` until a live benchmark run is executed.
+- **CI workflow:** `.github/workflows/ci.yml` runs `ruff check .`, `ruff format --check .`, and `pytest` in mock mode (`LLM_MODE=mock`, `ALLOW_UNSAFE_SUBPROCESS=1`) across Python 3.11 and 3.12.
+- **Final pass verification:** `mingw32-make check` passed (81 passed, 3 skipped `@pytest.mark.docker`), live `make demo` server responded HTTP 200 on `/`, `/results`, `/api/health`, `/api/demo` in `replay` mode, fresh-clone test passed lint + offline demo/CLI/accessibility tests, and git history audit confirmed 0 `.env` files and 0 real secrets.
