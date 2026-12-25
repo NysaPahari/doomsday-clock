@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expiry Date — The Doomsday Clock for AI-Written Code</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <div>
+        <h1 class="brand-title">Expiry Date</h1>
+        <p class="brand-tagline">The Doomsday Clock for AI-written code</p>
+      </div>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" aria-current="page">Analyzer</a></li>
+          <li><a href="/results">Benchmark Results</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <section class="card" aria-labelledby="input-heading">
+      <div class="section-header">
+        <h2 id="input-heading">1. Paste Python Code &amp; Description</h2>
+        <button id="load-demo-btn" type="button" class="btn btn-secondary">
+          Load Buggy Demo (add_months)
+        </button>
+      </div>
+
+      <form id="analyze-form" novalidate>
+        <div class="field">
+          <label for="description-input">Function description</label>
+          <textarea
+            id="description-input"
+            name="description"
+            rows="2"
+            placeholder="Describe what the Python function should do across future dates and time zones."
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <label for="code-input">Python code (secrets are scrubbed before any model call)</label>
+          <textarea
+            id="code-input"
+            name="code"
+            rows="10"
+            class="code-textarea"
+            spellcheck="false"
+            required
+            placeholder="def my_func(...):&#10;    ..."
+          ></textarea>
+        </div>
+
+        <div class="actions">
+          <button id="analyze-btn" type="submit" class="btn btn-primary">
+            Analyze Code
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section id="approval-section" class="card" aria-labelledby="approval-heading" hidden>
+      <div class="section-header">
+        <h2 id="approval-heading">2. Review &amp; Approve Rules</h2>
+        <span id="approval-badge" class="badge badge-pending">
+          <span aria-hidden="true">&#128274;</span> Awaiting Approval
+        </span>
+      </div>
+      <p class="hint">
+        Nothing executes until you explicitly approve the invariants, risky dates, and inputs below.
+      </p>
+
+      <div class="grid-two">
+        <div class="field">
+          <label for="entrypoint-display">Entrypoint function</label>
+          <input id="entrypoint-display" type="text" readonly />
+        </div>
+        <div class="field">
+          <label for="args-input">Positional args (JSON array)</label>
+          <input id="args-input" type="text" value="[]" spellcheck="false" />
+        </div>
+      </div>
+
+      <fieldset class="field">
+        <legend>Invariants to enforce (Oracle C)</legend>
+        <div id="invariants-list" class="checkbox-grid"></div>
+      </fieldset>
+
+      <div class="field">
+        <label for="risky-dates-input">Risky dates to test (one ISO-8601 timestamp per line)</label>
+        <textarea id="risky-dates-input" rows="4" class="code-textarea" spellcheck="false"></textarea>
+      </div>
+
+      <div class="field checkbox-inline">
+        <input id="tz-invariant-input" type="checkbox" checked />
+        <label for="tz-invariant-input">
+          Require time-zone invariance across UTC, Asia/Kolkata, America/Los_Angeles, Pacific/Kiritimati (Oracle D)
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="approve-rules-btn" type="button" class="btn btn-primary">
+          Approve Rules
+        </button>
+        <button id="run-scan-btn" type="button" class="btn btn-secondary" disabled>
+          Run 2027–2040 Scan
+        </button>
+      </div>
+    </section>
+
+    <section id="results-section" class="card" aria-labelledby="results-heading" hidden>
+      <div class="section-header">
+        <h2 id="results-heading">3. Execution Results &amp; 2027–2040 Timeline</h2>
+        <span id="run-status-badge" class="badge badge-pending">
+          <span aria-hidden="true">&#9203;</span> Not Run
+        </span>
+      </div>
+      <div id="timeline-container"></div>
+      <div id="failures-container"></div>
+      <div id="warnings-container"></div>
+      <div class="actions" id="fix-trigger-row" hidden>
+        <button id="suggest-fix-btn" type="button" class="btn btn-primary">
+          Suggest Fix
+        </button>
+      </div>
+    </section>
+
+    <section id="fix-section" class="card" aria-labelledby="fix-heading" hidden>
+      <div class="section-header">
+        <h2 id="fix-heading">4. Proposed Fix, Diff &amp; Approval</h2>
+        <span id="fix-status-badge" class="badge badge-pending">
+          <span aria-hidden="true">&#128274;</span> Unapproved
+        </span>
+      </div>
+      <div id="fix-comparison"></div>
+      <pre id="fix-diff" class="diff-viewer" aria-label="Unified code diff"></pre>
+      <div class="actions">
+        <button id="approve-fix-btn" type="button" class="btn btn-primary">
+          Approve &amp; Apply Fix
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <p>
+        Verdicts come from executing Python code in an isolated sandbox, never from an LLM judging code.
+        Python only. A clean result means no failure was found under the tested dates, time zones, and oracles — not a safety guarantee.
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
