@@ -1,44 +1,71 @@
 # Expiry Date
 
-**The Doomsday Clock for AI-written code.** Expiry Date (`doomsday-clock`) stress-tests AI-written Python code under simulated dates and time zones, reports the earliest failing date with a minimal replayable example, proposes a fix, and retests it. Verdicts come from executing code, never from an LLM judging code.
+**The Doomsday Clock for AI-written code.** Expiry Date (`doomsday-clock`) stress-tests AI-written Python code under simulated future dates and time zones (2027–2040), reports the earliest failing date with a minimal replayable example, proposes a fix without leaking reference solutions, and retests it on both original and held-out dates. **Verdicts come from executing code, never from an LLM judging code.**
 
-## Current Status
+## What It Does
 
-Phase 1 (walking skeleton):
-- `python -m expiry --help` CLI entry point
-- Hardened Docker sandbox runner (`expiry/sandbox/`)
-- Standalone frozen-time execution harness (`time-machine` + `zoneinfo`)
-- Isolation, timeout, and frozen-time test suite
+- **Oracles A–E:**
+  - **Oracle A:** crashes, timeouts (20s default), or wrong return types.
+  - **Oracle B:** differential comparison against a hand-written reference solution at the same frozen timestamp and time zone.
+  - **Oracle C:** named invariants (`non_negative`, `positive`, `valid_iso_date`, `tz_aware_iso_datetime`, `same_or_earlier_dom`, `exact_month_offset`, etc.).
+  - **Oracle D:** metamorphic time-zone invariance across `UTC`, `Asia/Kolkata`, `America/Los_Angeles`, and `Pacific/Kiritimati`.
+  - **Oracle E:** static AST warnings for stale assumptions (hardcoded years, `utcnow`, naive/aware mixing, 30/365-day approximations). Warnings are informational and never fail a run.
+- **20 Self-Authored Benchmark Tasks (`tasks/`):** covering leap days (`2028-02-29`), non-leap centuries (`2100-02-28`), year-ends, US DST transitions, IST midnight/fiscal-year rollovers, and Year-2038 (`2038-01-19`).
+- **Single-Process Daily Scan:** scans every day from `2027-01-01` through `2040-12-31` (5,114 days) inside one sandbox process to find the earliest failing date.
+- **Minimal Replayable Failures & Fixer:** shrinks failing inputs, saves replay reports (`python -m expiry replay <report_id> <case_id>`), generates one-sentence plain-language impact summaries, proposes fixes without leaking reference solutions, and retests on held-out dates.
+- **Safeguards:** secret scrubber before any text reaches a model, mandatory human approval for rules and fixes, append-only JSONL audit log, and a locked-down Docker sandbox.
 
-## Requirements
+## Quick Start
+
+### Requirements
 
 - Python 3.11+
 - Docker (required to run untrusted code in isolation)
 - `make` (or `mingw32-make` on Windows)
 
-## Setup
+### Setup
 
 ```bash
 make setup
 make sandbox-build
-```
-
-Verify the CLI and test suite:
-
-```bash
-.venv/bin/python -m expiry --help   # Windows: .venv\Scripts\python.exe -m expiry --help
 make check
 ```
 
-To require the live Docker integration tests rather than skipping when Docker is unavailable:
+### Offline Demo (`make demo`)
+
+Run the web UI completely offline with pre-recorded cache responses (`demo_cache/`) and the built-in buggy `add_months` example:
 
 ```bash
-EXPIRY_REQUIRE_DOCKER=1 make check
+make demo
 ```
+
+Then open `http://127.0.0.1:8000` (Analyzer) and `http://127.0.0.1:8000/results` (Benchmark Results).
+
+> On machines without Docker running, you can opt in to local subprocess fallback for development only with `ALLOW_UNSAFE_SUBPROCESS=1`. Never use this with untrusted code.
+
+## Benchmarking & Reproducibility
+
+Copy `.env.example` to `.env` and configure your provider keys and model IDs (`ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`, `OPENAI_API_KEY` / `OPENAI_MODEL`, `LLM_MODE=live`).
+
+```bash
+# Cheap live-key smoke check (2 tasks x 1 sample)
+python -m expiry bench --models anthropic,openai --smoke --mode live
+
+# Full benchmark run (writes results/runs/<timestamp>/raw.jsonl, summary.json, summary.md)
+make bench BENCH_MODELS="anthropic,openai" BENCH_SAMPLES=3 BENCH_TASKS=all
+
+# Reproduce results offline from the disk cache (zero network calls)
+make reproduce BENCH_MODELS="anthropic,openai" BENCH_SAMPLES=3 BENCH_TASKS=all
+```
+
+### Latest Benchmark Results
+
+[RESULTS PENDING: run make bench]
 
 ## Sandbox Hardening
 
-Untrusted code runs inside `Dockerfile.sandbox` (`python:3.12-slim`) with:
+Untrusted code runs inside `Dockerfile.sandbox` (`python:3.12-slim`, image `doomsday-clock-sandbox`) with:
+
 - Non-root user (`10001:10001`)
 - `--network none`
 - `--read-only` root filesystem with `--tmpfs /tmp:rw,noexec,nosuid,size=64m`
@@ -48,7 +75,15 @@ Untrusted code runs inside `Dockerfile.sandbox` (`python:3.12-slim`) with:
 
 If Docker is unavailable, Expiry Date refuses to run untrusted code unless `ALLOW_UNSAFE_SUBPROCESS=1` is explicitly set.
 
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Responsible AI & Safeguards](docs/RESPONSIBLE_AI.md)
+- [Models, Libraries & Data](docs/MODELS_AND_DATA.md)
+- [License (MIT)](LICENSE)
+
 ## Limitations
 
-- Python only.
-- A clean result means no failure was found under the tested dates, time zones, and oracles — not a guarantee of correctness or safety.
+- **Python only.** Expiry Date evaluates Python 3.11+ functions only.
+- **No safety guarantee.** A clean result means no failure was found under the tested dates, time zones, inputs, and oracles — it is not a proof of correctness or production safety.
+- **Timezone shifting on Windows fallback:** `time.tzset()` is POSIX-only; full local time-zone shifting for naive `datetime.now()`/`date.today()` calls requires the Linux Docker sandbox.
