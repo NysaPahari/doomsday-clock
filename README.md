@@ -1,6 +1,15 @@
 # Expiry Date
 
-**The Doomsday Clock for AI-written code.** Expiry Date (`doomsday-clock`) stress-tests AI-written Python code under simulated future dates and time zones (2027–2040), reports the earliest failing date with a minimal replayable example, proposes a fix without leaking reference solutions, and retests it on both original and held-out dates. **Verdicts come from executing code, never from an LLM judging code.**
+The Doomsday Clock for AI-written code: it time-travels your code through leap days, month-ends and time zones to find the day it breaks, then helps fix it.
+
+Verdicts come from executing Python code inside a sandbox, never from an LLM judging code.
+
+## What the Doomsday Clock Shows
+
+The countdown header summarizes the execution verdict across the simulated 2027–2040 scan window:
+
+- **When a failure is found:** it displays the earliest failing date, how many daily dates were checked before the first break, and the failing oracle (paired with both an icon and text label).
+- **When no failure is found:** it displays a clean status badge and the total number of dates checked. A clean countdown means no failure was observed under the tested dates, time zones, and invariants — not a guarantee of safety.
 
 ## What It Does
 
@@ -26,6 +35,8 @@
 ### Setup
 
 ```bash
+git clone https://github.com/NysaPahari/doomsday-clock.git
+cd doomsday-clock
 make setup
 make sandbox-build
 make check
