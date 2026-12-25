@@ -35,3 +35,9 @@
 - **Single-process daily scan:** `harness.py` supports `mode="scan"` to iterate daily from `2027-01-01` through `2040-12-31` (5,114 days) inside a single sandbox process using `time_machine.travel`, stopping on the earliest failing date rather than launching 5,114 separate containers/subprocesses.
 - **Human approval gate:** `propose_analysis()` scrubs secrets via `expiry/safety/scrubber.py` and always returns `AnalysisProposal(approved=False)`. `scan_earliest_failure()` enforces `require_approved(proposal)` when given a proposal, raising `ApprovalRequiredError` until `approve_proposal()` is called.
 - **Replay reports:** `shrink_failing_input()` minimizes failing `args`/`kwargs`, and `ReplayReport` JSON files are persisted under `results/reports/<report_id>.json` for deterministic `python -m expiry replay <report_id> <case_id>`.
+
+## Phase 6
+
+- **Strict no-reference-leakage in `fixer.py`:** `build_fixer_prompt()` constructs prompts solely from the task title/entrypoint/prompt, the secret-scrubbed failing code, and the failing `OracleFinding` entries; `task.reference_solution` is never passed to the fixer LLM.
+- **Held-out retesting:** `propose_fix()` evaluates the candidate repair against both the original `TaskSpec` cases and `build_held_out_cases(task)` (`2029-12-31T23:45:00+00:00`, `2032-02-29T23:30:00+00:00`, `2038-01-19T03:15:00+00:00`), requiring both to pass for `repair_succeeded=True`.
+- **Approval gate & bench metric:** `apply_fix()` raises `FixApprovalRequiredError` unless `approve_fix()` has been called, logging `fix_proposed`, `fix_approved`, and `fix_applied` to `AuditLogger`. `bench.py` adds `--repair` and `ModelSummary.repair_success_rate` with Wilson 95% intervals.
