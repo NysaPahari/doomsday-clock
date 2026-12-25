@@ -6,3 +6,4 @@
 - [x] Phase 4: LLM provider interface, disk cache, Anthropic & OpenAI-compatible providers, runner, bench with Wilson intervals, reproduce target, `.env.example`, and mock-mode E2E tests
 - [x] Phase 5: Secret scrubber, append-only audit log, analyzer proposals with human approval gate, single-process daily scan (2027-01-01..2040-12-31), shrinker + `expiry replay`, and plain-language impact explainer
 - [x] Phase 6: Fixer with held-out retesting, no-reference-leakage guarantee, human approval gate + audit log, and `bench.py` repair success rate with Wilson 95% intervals
+- [x] Phase 7: FastAPI server, vanilla HTML/CSS/JS frontend (rule approval, 2027-2040 timeline, failure cards, fix diff + approval, benchmark results page), offline reproducible `make demo` with `demo_cache/`, and accessibility pass

@@ -41,3 +41,9 @@
 - **Strict no-reference-leakage in `fixer.py`:** `build_fixer_prompt()` constructs prompts solely from the task title/entrypoint/prompt, the secret-scrubbed failing code, and the failing `OracleFinding` entries; `task.reference_solution` is never passed to the fixer LLM.
 - **Held-out retesting:** `propose_fix()` evaluates the candidate repair against both the original `TaskSpec` cases and `build_held_out_cases(task)` (`2029-12-31T23:45:00+00:00`, `2032-02-29T23:30:00+00:00`, `2038-01-19T03:15:00+00:00`), requiring both to pass for `repair_succeeded=True`.
 - **Approval gate & bench metric:** `apply_fix()` raises `FixApprovalRequiredError` unless `approve_fix()` has been called, logging `fix_proposed`, `fix_approved`, and `fix_applied` to `AuditLogger`. `bench.py` adds `--repair` and `ModelSummary.repair_success_rate` with Wilson 95% intervals.
+
+## Phase 7
+
+- **Deterministic offline demo (`make demo`):** Committed 6 pre-recorded JSON cache entries in `demo_cache/` generated via `seed_demo_cache()` for the buggy `add_months` example (`mock:demo-offline`). Synthetic user tasks use `user_<entrypoint>` as their ID so cache keys remain identical across server restarts in `LLM_MODE=replay`.
+- **User-code evaluation without a reference solution:** For user-pasted code in the web UI, the server runs the single-process 2027–2040 daily scan plus Oracles A, C, D, and E (without comparing against a reference solution) and evaluates suggested fixes on both the original cases and held-out dates (`2032-02-29`, `2038-01-19`).
+- **Accessibility:** Vanilla HTML/CSS/JS with no build step; every status indicator pairs an `aria-hidden` icon with explicit text, includes skip-to-content link, semantic landmarks, `aria-live="polite"` status banner, `:focus-visible` outlines, ArrowLeft/ArrowRight navigation across timeline markers, and AA-contrast colours.
