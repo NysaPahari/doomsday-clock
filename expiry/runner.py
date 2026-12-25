@@ -59,6 +59,8 @@ class EvaluationRecord(BaseModel):
     passed: bool
     failed_oracles: list[str] = Field(default_factory=list)
     earliest_failing_date: str | None = None
+    repair_attempted: bool = False
+    repair_succeeded: bool | None = None
     report: OracleReport
 
 

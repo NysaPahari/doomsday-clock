@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from expiry.fixer import propose_fix
 from expiry.llm import DiskLLMCache, LLMMode, build_provider, get_llm_mode
 from expiry.runner import EvaluationRecord, evaluate_task_with_llm
 from expiry.sandbox import DockerSandboxRunner
@@ -60,6 +61,9 @@ class ModelSummary(BaseModel):
     oracle_breakdown: dict[str, RateWithCI] = Field(default_factory=dict)
     warning_count: int = 0
     median_earliest_failing_date: str | None = None
+    repair_success_rate: RateWithCI = Field(
+        default_factory=lambda: RateWithCI(count=0, total=0, rate=0.0, ci_95=(0.0, 0.0))
+    )
 
 
 class BenchSummary(BaseModel):
@@ -94,6 +98,8 @@ def aggregate_records(
         oracle_counts: Counter[str] = Counter()
         warning_count = 0
         failing_dates: list[str] = []
+        repair_attempted = 0
+        repair_succeeded = 0
 
         for rec in model_records:
             for oracle in rec.failed_oracles:
@@ -101,6 +107,10 @@ def aggregate_records(
             warning_count += len(rec.report.warnings)
             if not rec.passed and rec.earliest_failing_date:
                 failing_dates.append(rec.earliest_failing_date)
+            if rec.repair_attempted:
+                repair_attempted += 1
+                if rec.repair_succeeded:
+                    repair_succeeded += 1
 
         breakdown: dict[str, RateWithCI] = {}
         for oracle_name in ("A", "B", "C", "D"):
@@ -125,6 +135,12 @@ def aggregate_records(
             oracle_breakdown=breakdown,
             warning_count=warning_count,
             median_earliest_failing_date=median_iso_date(failing_dates),
+            repair_success_rate=RateWithCI(
+                count=repair_succeeded,
+                total=repair_attempted,
+                rate=round(repair_succeeded / repair_attempted, 4) if repair_attempted else 0.0,
+                ci_95=wilson_interval(repair_succeeded, repair_attempted),
+            ),
         )
 
     return BenchSummary(
@@ -146,8 +162,9 @@ def render_summary_markdown(summary: BenchSummary) -> str:
         f"- **Samples per task:** {summary.samples}",
         "",
         "| Model | Failed / Total | Failure Rate (95% Wilson CI) | "
-        "Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Median Earliest Failing Date |",
-        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | "
+        "Median Earliest Failing Date | Repair Success (95% Wilson CI) |",
+        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
     ]
     for model_name, ms in summary.models.items():
         fr = ms.failure_rate
@@ -157,12 +174,18 @@ def render_summary_markdown(summary: BenchSummary) -> str:
         oc = ms.oracle_breakdown["C"]
         od = ms.oracle_breakdown["D"]
         med = ms.median_earliest_failing_date or "—"
+        rs = ms.repair_success_rate
+        if rs.total > 0:
+            r_lo, r_hi = rs.ci_95
+            repair_cell = f"{rs.count}/{rs.total} {rs.rate:.1%} ({r_lo:.1%}–{r_hi:.1%})"
+        else:
+            repair_cell = "—"
         lines.append(
             f"| `{model_name}` | {ms.failed_runs}/{ms.total_runs} | "
             f"{fr.rate:.1%} ({ci_lo:.1%}–{ci_hi:.1%}) | "
             f"{oa.count} ({oa.rate:.1%}) | {ob.count} ({ob.rate:.1%}) | "
             f"{oc.count} ({oc.rate:.1%}) | {od.count} ({od.rate:.1%}) | "
-            f"{ms.warning_count} | `{med}` |"
+            f"{ms.warning_count} | `{med}` | {repair_cell} |"
         )
     lines.extend(
         [
@@ -209,6 +232,7 @@ def run_benchmark(
     out_dir: str | Path | None = None,
     cache_dir: str | Path | None = None,
     sandbox_runner: DockerSandboxRunner | None = None,
+    repair: bool = False,
 ) -> tuple[Path, BenchSummary]:
     """Run benchmark across `models` x `tasks` x `samples` and write artifacts."""
     resolved_mode = get_llm_mode(mode)
@@ -234,6 +258,22 @@ def run_benchmark(
                         cache=cache,
                         sandbox_runner=sandbox,
                     )
+                    if repair and not rec.passed:
+                        fix_prop = propose_fix(
+                            task,
+                            rec.code,
+                            rec.report,
+                            provider=provider,
+                            mode=resolved_mode,
+                            cache=cache,
+                            sandbox_runner=sandbox,
+                        )
+                        rec = rec.model_copy(
+                            update={
+                                "repair_attempted": True,
+                                "repair_succeeded": fix_prop.repair_succeeded,
+                            }
+                        )
                     records.append(rec)
                     raw_file.write(json.dumps(rec.model_dump(mode="json")) + "\n")
 
@@ -300,6 +340,7 @@ def bench_main(args: Any) -> int:
         mode=args.mode,
         out_dir=args.out_dir,
         cache_dir=args.cache_dir,
+        repair=getattr(args, "repair", False),
     )
     print(f"Benchmark complete: {out_dir}")
     for model_name, ms in summary.models.items():

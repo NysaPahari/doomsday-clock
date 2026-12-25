@@ -71,6 +71,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Run a cheap 2 tasks x 1 sample smoke check.",
     )
+    bench_parser.add_argument(
+        "--repair",
+        action="store_true",
+        help="Propose repairs for failing samples and measure repair success rate.",
+    )
     bench_parser.set_defaults(func=bench_main)
 
     replay_parser = subparsers.add_parser(
