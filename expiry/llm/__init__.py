@@ -12,6 +12,7 @@ from expiry.llm.base import (
 from expiry.llm.cache import DiskLLMCache, compute_cache_key, get_cache_dir, request_cache_key
 from expiry.llm.config import (
     DEFAULT_BENCH_JOBS,
+    DEFAULT_BENCH_MAX_TOKENS,
     DEFAULT_BENCH_MODELS,
     DEFAULT_BENCH_REASONING_EFFORT,
     DEFAULT_BENCH_TEMPERATURE,
@@ -33,6 +34,7 @@ from expiry.llm.scrubber import scrub_secrets
 
 __all__ = [
     "DEFAULT_BENCH_JOBS",
+    "DEFAULT_BENCH_MAX_TOKENS",
     "DEFAULT_BENCH_MODELS",
     "DEFAULT_BENCH_REASONING_EFFORT",
     "DEFAULT_BENCH_TEMPERATURE",

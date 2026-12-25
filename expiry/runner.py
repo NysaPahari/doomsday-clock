@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from expiry.analyzer import AnalysisProposal, require_approved
 from expiry.llm import (
+    DEFAULT_BENCH_MAX_TOKENS,
     DEFAULT_BENCH_TEMPERATURE,
     DiskLLMCache,
     LLMMode,
@@ -34,10 +35,12 @@ def strip_code_fences(text: str) -> str:
     if match:
         return match.group(1).strip()
     stripped = text.strip()
-    if stripped.startswith("```") and stripped.endswith("```"):
+    if stripped.startswith("```"):
         lines = stripped.splitlines()
-        if len(lines) >= 2:
+        if len(lines) >= 2 and lines[-1].strip() == "```":
             return "\n".join(lines[1:-1]).strip()
+        if len(lines) >= 2:
+            return "\n".join(lines[1:]).strip()
     return stripped
 
 
@@ -90,6 +93,7 @@ def evaluate_task_with_llm(
         prompt,
         system_prompt=SYSTEM_PROMPT,
         temperature=temperature,
+        max_tokens=DEFAULT_BENCH_MAX_TOKENS,
         reasoning_effort=effort,
         params={
             "task_id": task.id,
