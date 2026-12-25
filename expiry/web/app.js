@@ -348,6 +348,98 @@
     }
   }
 
+  function renderDiff(diffText) {
+    els.fixDiff.innerHTML = "";
+    (diffText || "").split("\n").forEach((line) => {
+      const span = document.createElement("span");
+      span.className = "diff-line";
+      if (line.startsWith("+") && !line.startsWith("+++")) {
+        span.classList.add("diff-add");
+      } else if (line.startsWith("-") && !line.startsWith("---")) {
+        span.classList.add("diff-del");
+      } else if (line.startsWith("@@")) {
+        span.classList.add("diff-hunk");
+      }
+      span.textContent = line;
+      els.fixDiff.appendChild(span);
+    });
+  }
+
+  function renderFixComparison(fix) {
+    const beforeBadge = fix.before_passed
+      ? `<span class="badge badge-pass"><span aria-hidden="true">&#10003;</span> Passed</span>`
+      : `<span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> Failed</span>`;
+    const origBadge = fix.passed_original
+      ? `<span class="badge badge-pass"><span aria-hidden="true">&#10003;</span> Passed Original</span>`
+      : `<span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> Failed Original</span>`;
+    const heldBadge = fix.passed_held_out
+      ? `<span class="badge badge-pass"><span aria-hidden="true">&#10003;</span> Passed Held-Out</span>`
+      : `<span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> Failed Held-Out</span>`;
+
+    els.fixComparison.innerHTML = `
+      <div class="comparison-grid" role="region" aria-label="Before and after fix verification">
+        <div class="comparison-card">
+          <h3>Before Fix</h3>
+          ${beforeBadge}
+        </div>
+        <div class="comparison-card">
+          <h3>After Fix (Original Cases)</h3>
+          ${origBadge}
+        </div>
+        <div class="comparison-card">
+          <h3>After Fix (Held-Out Dates)</h3>
+          ${heldBadge}
+        </div>
+      </div>
+    `;
+  }
+
+  async function handleSuggestFix() {
+    if (!state.runData) return;
+    els.suggestFixBtn.disabled = true;
+    setBanner("⏳", "Generating fix proposal and retesting on original + held-out dates...");
+    try {
+      const fix = await apiJson(`/api/reports/${state.runData.report_id}/fix`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      state.fixData = fix;
+      els.fixSection.hidden = false;
+      renderFixComparison(fix);
+      renderDiff(fix.diff);
+      setBadge(els.fixStatusBadge, "pending", "&#128274;", "Awaiting Approval");
+      els.approveFixBtn.disabled = false;
+      setBanner(
+        fix.repair_succeeded ? "✓" : "⚠",
+        fix.repair_succeeded
+          ? "Proposed fix passed original and held-out dates. Review diff and approve to apply."
+          : "Proposed fix did not pass all checks. Review diff before deciding."
+      );
+    } catch (err) {
+      setBanner("✗", `Fix proposal failed: ${err.message}`);
+    } finally {
+      els.suggestFixBtn.disabled = false;
+    }
+  }
+
+  async function handleApproveFix() {
+    if (!state.fixData) return;
+    els.approveFixBtn.disabled = true;
+    try {
+      const approved = await apiJson(`/api/fixes/${state.fixData.fix_id}/approve`, {
+        method: "POST",
+        body: JSON.stringify({ approved_by: "human" }),
+      });
+      state.fixData = approved;
+      setBadge(els.fixStatusBadge, "pass", "&#10003;", "Approved & Applied");
+      els.codeInput.value = approved.proposed_code;
+      setBanner("✓", `Fix approved by ${approved.approved_by} and recorded in audit log.`);
+    } catch (err) {
+      setBanner("✗", `Could not approve fix: ${err.message}`);
+      els.approveFixBtn.disabled = false;
+    }
+  }
+
   async function init() {
     try {
       const health = await apiJson("/api/health");
@@ -359,6 +451,8 @@
     els.analyzeForm.addEventListener("submit", handleAnalyze);
     els.approveRulesBtn.addEventListener("click", handleApproveRules);
     els.runScanBtn.addEventListener("click", handleRunScan);
+    els.suggestFixBtn.addEventListener("click", handleSuggestFix);
+    els.approveFixBtn.addEventListener("click", handleApproveFix);
   }
 
   window.ExpiryApp = { state, els, setBanner, setBadge, apiJson };
