@@ -93,3 +93,9 @@
 - **Feedback loop (`feedback.jsonl`):** Added `POST /api/feedback` (scrubs secrets, appends to `feedback.jsonl`, logs `wrong_result_reported` in the audit log) and a visible "Report a wrong result" button + inline form on every result.
 - **Automated accessibility checks:** Added `tests/test_web_accessibility.py` verifying WCAG 2.1 AA contrast ratios (>=4.5:1) via relative luminance math on all CSS tokens, semantic landmarks/ARIA/labels across `index.html` and `results.html`, keyboard/focus/reduced-motion rules, 200% zoom layout safety (adding `flex-wrap: wrap` to `.nav-list` and `overflow-wrap: break-word` to `.card`), and `strings.json` completeness. Note: chose pure-Python WCAG/HTML/CSS automated checks rather than requiring a Playwright browser download so CI stays fast and 100% offline-reproducible.
 - **Fairness and Trust doc:** Added `docs/FAIRNESS_AND_TRUST.md` explaining that the tool tests code (not people), while stating real risks (LLM errors, author task-selection bias including IST/Indian fiscal year vs non-Gregorian calendars, and pure-Python sandbox scope).
+
+
+## Phase 13
+- **Tool comparison (`docs/COMPARISON.md`):** Contrasted Expiry Date with linters/static analysers, property-based testing (Hypothesis), clock-mocking libraries (`time-machine`, `freezegun`), and LLM code reviewers, stating what each category does better and marking uncertain version-specific details with `[VERIFY]`.
+- **User validation template (`docs/USER_VALIDATION.md`):** Created a strict template only (target users, 5 interview questions, 3-task usability script, and empty results table) with zero fabricated findings or quotes.
+- **Constructed examples (`examples/`):** Added 3 realistic constructed scenarios (`subscription_renewal.md`, `exam_deadline_reminder.md`, `medicine_reminder.md`) explicitly marked as constructed examples (not real incidents), with every reported failure verified by executing the buggy snippets through Expiry Date's oracles.
