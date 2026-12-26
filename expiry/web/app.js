@@ -2,6 +2,7 @@
 (() => {
   const state = {
     strings: {},
+    simpleMode: false,
     availableInvariants: [],
     proposal: null,
     runData: null,
@@ -15,6 +16,7 @@
   const els = {
     banner: document.getElementById("status-banner"),
     modeSourceBadge: document.getElementById("mode-source-badge"),
+    viewModeToggle: document.getElementById("view-mode-toggle"),
     loadDemoBtn: document.getElementById("load-demo-btn"),
     analyzeForm: document.getElementById("analyze-form"),
     descriptionInput: document.getElementById("description-input"),
@@ -31,6 +33,7 @@
     runScanBtn: document.getElementById("run-scan-btn"),
     resultsSection: document.getElementById("results-section"),
     runStatusBadge: document.getElementById("run-status-badge"),
+    simpleClockCard: document.getElementById("simple-clock-card"),
     timelineContainer: document.getElementById("timeline-container"),
     failuresContainer: document.getElementById("failures-container"),
     warningsContainer: document.getElementById("warnings-container"),
@@ -302,10 +305,11 @@
       impact.textContent = f.impact;
 
       const detail = document.createElement("p");
+      detail.className = "advanced-only";
       detail.textContent = f.message;
 
       const replayBox = document.createElement("div");
-      replayBox.className = "replay-box";
+      replayBox.className = "replay-box advanced-only";
       const codeEl = document.createElement("code");
       codeEl.textContent = f.replay_command;
       const copyBtn = document.createElement("button");
@@ -345,6 +349,42 @@
     });
     box.append(heading, ul);
     els.warningsContainer.appendChild(box);
+  }
+
+  function renderSimpleClockCard(data) {
+    if (!els.simpleClockCard) return;
+    els.simpleClockCard.hidden = false;
+    const earliest =
+      (data.scan && data.scan.earliest_failing_date) ||
+      (data.failures && data.failures[0] && data.failures[0].frozen_time) ||
+      null;
+    const impact =
+      (data.failures && data.failures[0] && data.failures[0].impact) ||
+      t("simpleNoDate", "No failure date found in 2027–2040 (not a safety guarantee).");
+
+    els.simpleClockCard.innerHTML = "";
+    const heading = document.createElement("h3");
+    heading.textContent = t("simpleClockTitle", "Doomsday Clock Verdict");
+    const dateLine = document.createElement("p");
+    dateLine.className = earliest ? "simple-clock-date" : "simple-clock-date clean";
+    dateLine.textContent = earliest
+      ? `Earliest break date: ${earliest.slice(0, 10)}`
+      : "No break date found in 2027–2040";
+    const impactEl = document.createElement("p");
+    impactEl.className = "failure-impact";
+    impactEl.textContent = impact;
+    els.simpleClockCard.append(heading, dateLine, impactEl);
+  }
+
+  function applyViewMode(isSimple) {
+    state.simpleMode = Boolean(isSimple);
+    document.body.classList.toggle("simple-mode", state.simpleMode);
+    if (els.viewModeToggle) {
+      els.viewModeToggle.setAttribute("aria-pressed", String(state.simpleMode));
+      els.viewModeToggle.textContent = state.simpleMode
+        ? t("modeAdvanced", "Advanced mode")
+        : t("modeSimple", "Simple mode");
+    }
   }
 
   function renderTrustPanel(trust) {
@@ -413,6 +453,7 @@
         els.fixTriggerRow.hidden = true;
         setBanner("✓", label);
       }
+      renderSimpleClockCard(data);
       renderTimeline(data.timeline, data.scan);
       renderFailures(data.failures);
       renderWarnings(data.warnings);
@@ -529,6 +570,9 @@
     } catch {
       state.availableInvariants = ["valid_iso_date", "non_negative", "same_or_earlier_dom"];
       updateResponseSourceBadge("recorded");
+    }
+    if (els.viewModeToggle) {
+      els.viewModeToggle.addEventListener("click", () => applyViewMode(!state.simpleMode));
     }
     els.loadDemoBtn.addEventListener("click", loadDemo);
     els.analyzeForm.addEventListener("submit", handleAnalyze);

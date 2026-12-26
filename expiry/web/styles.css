@@ -473,6 +473,41 @@ textarea {
   font-weight: 700;
 }
 
+.btn-compact {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+/* Simple mode hides technical detail while keeping the clock, plain-language impact, and fix */
+body.simple-mode .advanced-only {
+  display: none !important;
+}
+
+.simple-clock-card {
+  margin: 0.75rem 0 1rem;
+  padding: 1rem 1.15rem;
+  border: 2px solid var(--primary);
+  border-radius: 8px;
+  background: #eff6ff;
+  color: var(--text);
+}
+
+.simple-clock-card h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.simple-clock-date {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--fail-text);
+}
+
+.simple-clock-date.clean {
+  color: var(--pass-text);
+}
+
 /* Trust panel */
 .trust-panel {
   margin-top: 1.25rem;

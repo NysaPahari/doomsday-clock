@@ -22,6 +22,17 @@
               <span aria-hidden="true">&#128252;</span> Recorded demo
             </span>
           </li>
+          <li>
+            <button
+              id="view-mode-toggle"
+              type="button"
+              class="btn btn-secondary btn-compact"
+              aria-pressed="false"
+              aria-label="Switch between Simple mode and Advanced mode"
+            >
+              Simple mode
+            </button>
+          </li>
           <li><a href="/" aria-current="page">Analyzer</a></li>
           <li><a href="/results">Benchmark Results</a></li>
         </ul>
@@ -83,7 +94,7 @@
         Nothing executes until you explicitly approve the invariants, risky dates, and inputs below.
       </p>
 
-      <div class="grid-two">
+      <div class="grid-two advanced-only">
         <div class="field">
           <label for="entrypoint-display">Entrypoint function</label>
           <input id="entrypoint-display" type="text" readonly />
@@ -101,12 +112,12 @@
         </div>
       </div>
 
-      <fieldset class="field">
+      <fieldset class="field advanced-only">
         <legend>Invariants to enforce (Oracle C)</legend>
         <div id="invariants-list" class="checkbox-grid"></div>
       </fieldset>
 
-      <div class="field">
+      <div class="field advanced-only">
         <label for="risky-dates-input">Risky dates to test (one ISO-8601 timestamp per line)</label>
         <textarea
           id="risky-dates-input"
@@ -120,7 +131,7 @@
         </small>
       </div>
 
-      <div class="field checkbox-inline">
+      <div class="field checkbox-inline advanced-only">
         <input id="tz-invariant-input" type="checkbox" checked />
         <label for="tz-invariant-input">
           Require time-zone invariance across UTC, Asia/Kolkata, America/Los_Angeles, Pacific/Kiritimati (Oracle D)
@@ -144,9 +155,10 @@
           <span aria-hidden="true">&#9203;</span> Not Run
         </span>
       </div>
+      <div id="simple-clock-card" class="simple-clock-card" role="region" aria-label="Doomsday Clock summary" hidden></div>
       <div id="timeline-container"></div>
       <div id="failures-container"></div>
-      <div id="warnings-container"></div>
+      <div id="warnings-container" class="advanced-only"></div>
       <div id="trust-panel" class="trust-panel" role="region" aria-label="Trust and verification breakdown" hidden></div>
       <div class="actions" id="fix-trigger-row" hidden>
         <button id="suggest-fix-btn" type="button" class="btn btn-primary">
@@ -163,7 +175,7 @@
         </span>
       </div>
       <div id="fix-comparison"></div>
-      <pre id="fix-diff" class="diff-viewer" aria-label="Unified code diff"></pre>
+      <pre id="fix-diff" class="diff-viewer advanced-only" aria-label="Unified code diff"></pre>
       <div class="actions">
         <button id="approve-fix-btn" type="button" class="btn btn-primary">
           Approve &amp; Apply Fix
