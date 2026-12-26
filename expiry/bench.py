@@ -101,6 +101,15 @@ class ModelSummary(BaseModel):
     cost_latency: CostLatencyStats = Field(default_factory=CostLatencyStats)
 
 
+class CommonTasksComparison(BaseModel):
+    """Cross-model comparison restricted to tasks completed by every evaluated model."""
+
+    tasks_differ: bool = False
+    common_tasks: list[str] = Field(default_factory=list)
+    per_model_completed_tasks: dict[str, int] = Field(default_factory=dict)
+    per_model_failure_rate: dict[str, RateWithCI] = Field(default_factory=dict)
+
+
 class BenchSummary(BaseModel):
     """Complete benchmark run summary across all evaluated models."""
 
@@ -111,6 +120,7 @@ class BenchSummary(BaseModel):
     samples: int
     incomplete_comparison: bool = False
     models: dict[str, ModelSummary]
+    common_tasks_comparison: CommonTasksComparison | None = None
     per_task_cost_latency: dict[str, CostLatencyStats] = Field(default_factory=dict)
     run_cost_latency: CostLatencyStats = Field(default_factory=CostLatencyStats)
     jobs: int = 1
@@ -283,6 +293,43 @@ def aggregate_records(
     if jobs > 1 and run_stats.wall_time_ms > 0 and serial_work_ms > 0:
         speedup = round(serial_work_ms / run_stats.wall_time_ms, 2)
 
+    common_comparison: CommonTasksComparison | None = None
+    if len(by_model) >= 2:
+        completed_task_sets: dict[str, set[str]] = {
+            m: {r.task_id for r in recs if r.resolved_status() != "generation_error"}
+            for m, recs in by_model.items()
+        }
+        common_set = (
+            set.intersection(*completed_task_sets.values()) if completed_task_sets else set()
+        )
+        ordered_common = [t for t in task_ids if t in common_set]
+        for t in sorted(common_set):
+            if t not in ordered_common:
+                ordered_common.append(t)
+        tasks_differ = len({frozenset(s) for s in completed_task_sets.values()}) > 1
+
+        per_model_common_rates: dict[str, RateWithCI] = {}
+        for m, recs in by_model.items():
+            sub_recs = [
+                r
+                for r in recs
+                if r.task_id in common_set and r.resolved_status() != "generation_error"
+            ]
+            sub_total = len(sub_recs)
+            sub_failed = sum(1 for r in sub_recs if r.resolved_status() == "fail")
+            per_model_common_rates[m] = RateWithCI(
+                count=sub_failed,
+                total=sub_total,
+                rate=round(sub_failed / sub_total, 4) if sub_total else 0.0,
+                ci_95=wilson_interval(sub_failed, sub_total),
+            )
+        common_comparison = CommonTasksComparison(
+            tasks_differ=tasks_differ,
+            common_tasks=ordered_common,
+            per_model_completed_tasks={m: len(s) for m, s in completed_task_sets.items()},
+            per_model_failure_rate=per_model_common_rates,
+        )
+
     any_incomplete = any(ms.incomplete_comparison for ms in summaries.values())
     return BenchSummary(
         run_id=run_id,
@@ -292,6 +339,7 @@ def aggregate_records(
         samples=samples,
         incomplete_comparison=any_incomplete,
         models=summaries,
+        common_tasks_comparison=common_comparison,
         per_task_cost_latency=per_task_stats,
         run_cost_latency=run_stats,
         jobs=jobs,
@@ -364,6 +412,35 @@ def render_summary_markdown(summary: BenchSummary) -> str:
             f"{oc.count} ({oc.rate:.1%}) | {od.count} ({od.rate:.1%}) | "
             f"{ms.warning_count} | `{med}` | {repair_cell} |"
         )
+
+    cc = summary.common_tasks_comparison
+    if cc is not None and cc.tasks_differ:
+        n_common = len(cc.common_tasks)
+        common_list = ", ".join(cc.common_tasks) if cc.common_tasks else "none"
+        lines.extend(
+            [
+                "",
+                "## Common-Tasks Comparison",
+                "",
+                f"> **Note:** Models were not evaluated on the same tasks. Cross-model "
+                f"comparisons are only valid on the common subset of **{n_common}** "
+                "task(s) completed by all models.",
+                "",
+                f"- **Common tasks ({n_common}):** {common_list}",
+                "",
+                "| Model | Completed on Common Subset | "
+                "Failure Rate on Common Subset (95% Wilson CI) |",
+                "| --- | ---: | --- |",
+            ]
+        )
+        for model_name, rate_ci in cc.per_model_failure_rate.items():
+            c_lo, c_hi = rate_ci.ci_95
+            cell = (
+                f"{rate_ci.count}/{rate_ci.total} {rate_ci.rate:.1%} ({c_lo:.1%}–{c_hi:.1%})"
+                if rate_ci.total > 0
+                else "—"
+            )
+            lines.append(f"| `{model_name}` | {rate_ci.total}/{n_common} | {cell} |")
 
     def _fmt_cost(val: float | None) -> str:
         return f"${val:.6f}" if val is not None else "unconfigured (`prices.yaml`)"

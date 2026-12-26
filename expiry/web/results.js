@@ -96,6 +96,43 @@
 
     tableWrap.appendChild(table);
     section.appendChild(tableWrap);
+
+    const cc = run.common_tasks_comparison;
+    if (cc && cc.tasks_differ) {
+      const nCommon = (cc.common_tasks || []).length;
+      const ccBox = document.createElement("div");
+      ccBox.className = "warning-list";
+      ccBox.setAttribute("role", "region");
+      ccBox.setAttribute("aria-label", "Common-tasks comparison");
+      const rows = Object.entries(cc.per_model_failure_rate || {})
+        .map(([m, r]) => {
+          const cell =
+            r.total > 0
+              ? `${r.count}/${r.total} ${fmtPct(r.rate)} (${fmtPct(r.ci_95[0])}–${fmtPct(r.ci_95[1])})`
+              : "—";
+          return `<tr><td><code>${m}</code></td><td>${r.total}/${nCommon}</td><td>${cell}</td></tr>`;
+        })
+        .join("");
+      ccBox.innerHTML = `
+        <strong><span aria-hidden="true">&#9888;</span> Common-Tasks Comparison (${nCommon} task(s)):</strong>
+        <p>Models were not evaluated on the same tasks. Cross-model comparisons are only valid on the common subset completed by all models.</p>
+        <p><small><strong>Common tasks (${nCommon}):</strong> ${(cc.common_tasks || []).join(", ") || "none"}</small></p>
+        <div class="table-scroll">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Completed on Common Subset</th>
+                <th scope="col">Failure Rate on Common Subset (95% Wilson CI)</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+      section.appendChild(ccBox);
+    }
+
     return section;
   }
 
