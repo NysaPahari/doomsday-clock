@@ -1,8 +1,14 @@
 {
-  "cache_key": "4345babc895d827bc9340650a033179bb079966859c2bc78f0c9a41baae62e8f",
+  "blocked_or_empty": false,
+  "cache_key": "14fea98bad86c9c6e7c3b8c4372e276eedb9aba67452f443c22d04aedfbd5481",
   "cached": false,
   "content": "{\"invariants\": [\"valid_iso_date\", \"same_or_earlier_dom\", \"exact_month_offset\"], \"risky_dates\": [\"2027-01-31T12:00:00+00:00\", \"2028-01-31T12:00:00+00:00\", \"2028-02-29T12:00:00+00:00\", \"2038-01-19T03:14:07+00:00\"], \"args\": [\"2028-01-31\", 1], \"kwargs\": {}, \"tz_invariant\": true}",
+  "finish_reason": null,
+  "input_tokens": null,
+  "latency_ms": null,
   "mode": "replay",
   "model": "demo-offline",
-  "provider": "mock"
+  "output_tokens": null,
+  "provider": "mock",
+  "usage": null
 }
