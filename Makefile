@@ -21,16 +21,16 @@ REPRODUCE_FLAGS ?= --repair --jobs 1
 .PHONY: setup check test lint sandbox-build bench reproduce demo
 
 setup:
-	$(PYTHON) -m venv .venv
-	$(SETUP_PY) -m pip install --upgrade pip
-	$(SETUP_PY) -m pip install -e ".[dev]"
+	"$(PYTHON)" -m venv .venv
+	"$(SETUP_PY)" -m pip install --upgrade pip
+	"$(SETUP_PY)" -m pip install -e ".[dev]"
 
 lint:
-	$(VENV_PY) -m ruff check .
-	$(VENV_PY) -m ruff format --check .
+	"$(VENV_PY)" -m ruff check .
+	"$(VENV_PY)" -m ruff format --check .
 
 test:
-	$(VENV_PY) -m pytest
+	"$(VENV_PY)" -m pytest
 
 check: lint test
 
@@ -38,10 +38,10 @@ sandbox-build:
 	docker build -f Dockerfile.sandbox -t $(SANDBOX_IMAGE) .
 
 bench:
-	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" $(BENCH_FLAGS)
+	"$(VENV_PY)" -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" $(BENCH_FLAGS)
 
 reproduce:
-	$(VENV_PY) -m expiry bench --models "$(REPRODUCE_MODELS)" --samples $(REPRODUCE_SAMPLES) --tasks "$(REPRODUCE_TASKS)" --mode replay $(REPRODUCE_FLAGS)
+	"$(VENV_PY)" -m expiry bench --models "$(REPRODUCE_MODELS)" --samples $(REPRODUCE_SAMPLES) --tasks "$(REPRODUCE_TASKS)" --mode replay $(REPRODUCE_FLAGS)
 
 demo:
-	$(VENV_PY) -m expiry serve --mode replay --cache-dir demo_cache
+	"$(VENV_PY)" -m expiry serve --mode replay --cache-dir demo_cache
