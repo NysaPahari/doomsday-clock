@@ -54,6 +54,23 @@ Then open `http://127.0.0.1:8000` (Analyzer) and `http://127.0.0.1:8000/results`
 
 > On machines without Docker running, you can opt in to local subprocess fallback for development only with `ALLOW_UNSAFE_SUBPROCESS=1`. Never use this with untrusted code.
 
+## For Judges
+
+You can verify Expiry Date completely offline (no API key or network needed) or run a live check with your own key:
+
+```bash
+# 1. Reproduce the committed benchmark summary offline from the tracked cache
+LLM_MODE=replay make reproduce
+
+# 2. Launch the offline reproducible web demo (pre-recorded demo_cache/)
+make demo
+
+# 3. Optional: run a one-sample live benchmark with your own API key in .env
+LLM_MODE=live python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --repair --jobs 1
+```
+
+Live runs use the user's own API key, and provider free-tier rate or daily quota limits may apply.
+
 ## Benchmarking & Reproducibility
 
 Copy `.env.example` to `.env` and configure your provider keys and model IDs (`ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`, `OPENAI_API_KEY` / `OPENAI_MODEL`, `LLM_MODE=live`).
