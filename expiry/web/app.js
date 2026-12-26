@@ -38,8 +38,12 @@
     failuresContainer: document.getElementById("failures-container"),
     warningsContainer: document.getElementById("warnings-container"),
     trustPanel: document.getElementById("trust-panel"),
-    fixTriggerRow: document.getElementById("fix-trigger-row"),
     suggestFixBtn: document.getElementById("suggest-fix-btn"),
+    reportWrongBtn: document.getElementById("report-wrong-btn"),
+    feedbackPanel: document.getElementById("feedback-panel"),
+    feedbackReason: document.getElementById("feedback-reason"),
+    submitFeedbackBtn: document.getElementById("submit-feedback-btn"),
+    cancelFeedbackBtn: document.getElementById("cancel-feedback-btn"),
     fixSection: document.getElementById("fix-section"),
     fixStatusBadge: document.getElementById("fix-status-badge"),
     fixComparison: document.getElementById("fix-comparison"),
@@ -438,19 +442,19 @@
       const label = data.confidence_label || t("confidenceNoFailure", "No failure found (not a safety guarantee)");
       if (status === "inconclusive") {
         setBadge(els.runStatusBadge, "warn", "&#63;", label);
-        els.fixTriggerRow.hidden = true;
+        els.suggestFixBtn.hidden = true;
         setBanner("⚠", label);
       } else if (status === "failure_proven") {
         setBadge(els.runStatusBadge, "fail", "&#10007;", label);
-        els.fixTriggerRow.hidden = false;
+        els.suggestFixBtn.hidden = false;
         setBanner("✗", `${label} — ${data.failures.length} failure(s) found.`);
       } else if (status === "warning") {
         setBadge(els.runStatusBadge, "warn", "&#9888;", label);
-        els.fixTriggerRow.hidden = true;
+        els.suggestFixBtn.hidden = true;
         setBanner("⚠", label);
       } else {
         setBadge(els.runStatusBadge, "pass", "&#10003;", label);
-        els.fixTriggerRow.hidden = true;
+        els.suggestFixBtn.hidden = true;
         setBanner("✓", label);
       }
       renderSimpleClockCard(data);
@@ -557,6 +561,31 @@
     }
   }
 
+  async function handleSubmitFeedback(event) {
+    event.preventDefault();
+    const reason = (els.feedbackReason && els.feedbackReason.value || "").trim();
+    if (!reason) {
+      setBanner("⚠", "Please describe what looked wrong before saving feedback.");
+      if (els.feedbackReason) els.feedbackReason.focus();
+      return;
+    }
+    try {
+      await apiJson("/api/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          report_id: state.runData ? state.runData.report_id : null,
+          verdict_status: state.runData ? state.runData.verdict_status : null,
+          reason,
+        }),
+      });
+      els.feedbackReason.value = "";
+      els.feedbackPanel.hidden = true;
+      setBanner("✓", t("feedbackSaved", "Thank you — feedback saved locally to feedback.jsonl."));
+    } catch (err) {
+      setBanner("✗", `Could not save feedback: ${err.message}`);
+    }
+  }
+
   async function init() {
     try {
       state.strings = await apiJson("/static/strings.json");
@@ -580,6 +609,20 @@
     els.runScanBtn.addEventListener("click", handleRunScan);
     els.suggestFixBtn.addEventListener("click", handleSuggestFix);
     els.approveFixBtn.addEventListener("click", handleApproveFix);
+    if (els.reportWrongBtn && els.feedbackPanel) {
+      els.reportWrongBtn.addEventListener("click", () => {
+        els.feedbackPanel.hidden = !els.feedbackPanel.hidden;
+        if (!els.feedbackPanel.hidden && els.feedbackReason) {
+          els.feedbackReason.focus();
+        }
+      });
+      els.feedbackPanel.addEventListener("submit", handleSubmitFeedback);
+      if (els.cancelFeedbackBtn) {
+        els.cancelFeedbackBtn.addEventListener("click", () => {
+          els.feedbackPanel.hidden = true;
+        });
+      }
+    }
   }
 
   window.ExpiryApp = { state, els, setBanner, setBadge, apiJson };

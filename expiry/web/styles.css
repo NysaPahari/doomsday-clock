@@ -548,6 +548,14 @@ body.simple-mode .advanced-only {
   color: var(--muted);
 }
 
+.feedback-panel {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
 /* Accessibility refinements: field help, reduced motion, and high-contrast support */
 .field-help {
   display: block;

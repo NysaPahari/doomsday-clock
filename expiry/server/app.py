@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import difflib
 import json
 import uuid
@@ -36,12 +37,13 @@ from expiry.oracles import (
     check_oracle_e,
 )
 from expiry.runner import DateScanResult, scan_earliest_failure
-from expiry.safety import AuditLogger
+from expiry.safety import AuditLogger, scrub_secrets
 from expiry.sandbox import DockerSandboxRunner, SandboxRequest
 from expiry.shrinker import DEFAULT_REPORTS_DIR, ReplayCase, ReplayReport, save_replay_report
 from expiry.tasks.schema import InvariantSpec, TaskCase, TaskSpec
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+DEFAULT_FEEDBACK_PATH = Path("feedback.jsonl")
 
 
 class AnalyzeRequest(BaseModel):
@@ -66,6 +68,19 @@ class SuggestFixRequest(BaseModel):
 
 class ApproveFixRequest(BaseModel):
     approved_by: str = "human"
+
+
+class FeedbackRequest(BaseModel):
+    report_id: str | None = None
+    verdict_status: str | None = None
+    reason: str = Field(min_length=1)
+    expected_behavior: str = ""
+
+
+class FeedbackResponse(BaseModel):
+    saved: bool
+    feedback_id: str
+    path: str
 
 
 class FailureCard(BaseModel):
@@ -198,6 +213,7 @@ def create_app(
     reports_dir: str | Path | None = None,
     cache_dir: str | Path | None = None,
     audit_log_path: str | Path | None = None,
+    feedback_log_path: str | Path | None = None,
     llm_mode: LLMMode | None = None,
     sandbox_runner: DockerSandboxRunner | None = None,
 ) -> FastAPI:
@@ -210,6 +226,9 @@ def create_app(
 
     resolved_results_dir = Path(results_dir) if results_dir is not None else DEFAULT_RESULTS_DIR
     resolved_reports_dir = Path(reports_dir) if reports_dir is not None else DEFAULT_REPORTS_DIR
+    resolved_feedback_path = (
+        Path(feedback_log_path) if feedback_log_path is not None else DEFAULT_FEEDBACK_PATH
+    )
     disk_cache = DiskLLMCache(cache_dir=cache_dir)
     audit = AuditLogger(log_path=audit_log_path)
     sandbox = sandbox_runner or DockerSandboxRunner()
@@ -235,6 +254,35 @@ def create_app(
         if res_file.is_file():
             return FileResponse(res_file)
         return HTMLResponse("<h1>Expiry Date Results</h1><p>Results page not found.</p>")
+
+    @app.post("/api/feedback", response_model=FeedbackResponse)
+    def report_wrong_result(req: FeedbackRequest) -> FeedbackResponse:
+        feedback_id = uuid.uuid4().hex[:12]
+        entry = {
+            "timestamp": dt.datetime.now(dt.UTC).isoformat(),
+            "feedback_id": feedback_id,
+            "report_id": req.report_id,
+            "verdict_status": req.verdict_status,
+            "reason": scrub_secrets(req.reason.strip()),
+            "expected_behavior": scrub_secrets(req.expected_behavior.strip()),
+        }
+        resolved_feedback_path.parent.mkdir(parents=True, exist_ok=True)
+        with resolved_feedback_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, sort_keys=True) + "\n")
+        audit.record(
+            "wrong_result_reported",
+            actor="human",
+            details={
+                "feedback_id": feedback_id,
+                "report_id": req.report_id,
+                "verdict_status": req.verdict_status,
+            },
+        )
+        return FeedbackResponse(
+            saved=True,
+            feedback_id=feedback_id,
+            path=str(resolved_feedback_path),
+        )
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:

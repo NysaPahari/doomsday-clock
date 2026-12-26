@@ -160,11 +160,33 @@
       <div id="failures-container"></div>
       <div id="warnings-container" class="advanced-only"></div>
       <div id="trust-panel" class="trust-panel" role="region" aria-label="Trust and verification breakdown" hidden></div>
-      <div class="actions" id="fix-trigger-row" hidden>
-        <button id="suggest-fix-btn" type="button" class="btn btn-primary">
+      <div class="actions" id="result-actions-row">
+        <button id="suggest-fix-btn" type="button" class="btn btn-primary" hidden>
           Suggest Fix
         </button>
+        <button id="report-wrong-btn" type="button" class="btn btn-secondary">
+          Report a wrong result
+        </button>
       </div>
+      <form id="feedback-panel" class="feedback-panel" aria-label="Report a wrong result" hidden>
+        <div class="field">
+          <label for="feedback-reason">Tell us what looked wrong (saved locally to feedback.jsonl)</label>
+          <textarea
+            id="feedback-reason"
+            rows="2"
+            required
+            placeholder="Describe why this result or explanation appears incorrect."
+          ></textarea>
+        </div>
+        <div class="actions">
+          <button id="submit-feedback-btn" type="submit" class="btn btn-primary">
+            Save feedback
+          </button>
+          <button id="cancel-feedback-btn" type="button" class="btn btn-secondary">
+            Cancel
+          </button>
+        </div>
+      </form>
     </section>
 
     <section id="fix-section" class="card" aria-labelledby="fix-heading" hidden>
