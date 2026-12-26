@@ -16,7 +16,6 @@ from expiry.llm import (
     DiskLLMCache,
     LLMMode,
     LLMProvider,
-    MockLLMProvider,
     build_provider,
     get_helper_model,
     get_llm_mode,
@@ -113,17 +112,12 @@ def propose_analysis(
     mode: LLMMode | None = None,
     cache: DiskLLMCache | None = None,
     audit_logger: AuditLogger | None = None,
+    no_llm: bool = False,
 ) -> AnalysisProposal:
     """Propose invariants and risky dates for user-pasted code without executing it."""
     clean_code = scrub_secrets(code)
     resolved_entry = entrypoint or _infer_entrypoint(clean_code)
     resolved_mode = get_llm_mode(mode)
-    if provider is not None:
-        llm = provider
-    elif resolved_mode == "mock":
-        llm = MockLLMProvider(model="mock-analyzer")
-    else:
-        llm = build_provider(get_helper_model())
     proposal_id = uuid.uuid4().hex[:12]
 
     invariants: list[InvariantSpec] = []
@@ -132,7 +126,8 @@ def propose_analysis(
     kwargs: dict[str, Any] = {}
     tz_invariant = True
 
-    if resolved_mode != "mock":
+    if not no_llm and resolved_mode != "mock":
+        llm = provider if provider is not None else build_provider(get_helper_model())
         available = ", ".join(sorted(INVARIANT_REGISTRY))
         prompt = (
             f"Analyze the Python function `{resolved_entry}` inside <UNTRUSTED_CODE> and "
@@ -161,7 +156,7 @@ def propose_analysis(
                 kwargs = parsed["kwargs"]
             # Baseline timezone metamorphic check cannot be disabled by LLM output alone.
             tz_invariant = True
-    else:
+    elif not no_llm:
         # Deterministic offline proposal without executing user code.
         if "isoformat" in clean_code:
             invariants = [InvariantSpec(name="valid_iso_date")]

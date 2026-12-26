@@ -97,6 +97,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_BENCH_JOBS,
         help=f"Maximum concurrent workers (default: {DEFAULT_BENCH_JOBS}).",
     )
+    bench_parser.add_argument(
+        "--no-llm",
+        action="store_true",
+        help="Run deterministic rule-only baseline with no LLM calls.",
+    )
     bench_parser.set_defaults(func=bench_main)
 
     replay_parser = subparsers.add_parser(
