@@ -44,7 +44,10 @@ def test_status_indicators_include_text_and_icon() -> None:
 
     # Every status badge uses aria-hidden icon paired with visible text.
     assert 'aria-hidden="true"' in index_html
+    assert "Recorded demo" in index_html
     assert "Awaiting Approval" in index_html
+    assert '"Live"' in app_js
+    assert '"Recorded demo"' in app_js
     assert "Passed Original" in app_js
     assert "Failed · Oracle" in app_js
     assert "Clean" in results_js

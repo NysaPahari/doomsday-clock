@@ -86,6 +86,7 @@ class RunResponse(BaseModel):
     failures: list[FailureCard] = Field(default_factory=list)
     warnings: list[OracleFinding] = Field(default_factory=list)
     timeline: dict[str, Any]
+    response_source: str = "recorded"
 
 
 class FixResponse(BaseModel):
@@ -102,6 +103,7 @@ class FixResponse(BaseModel):
     approved: bool = False
     approved_by: str | None = None
     approved_at: str | None = None
+    response_source: str = "recorded"
 
 
 def _build_synthetic_task(proposal: AnalysisProposal, description: str) -> TaskSpec:
@@ -216,10 +218,13 @@ def create_app(
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
+        mode = get_llm_mode(llm_mode)
+        source = "recorded" if mode == "replay" else ("live" if mode == "live" else "mock")
         return {
             "status": "ok",
             "version": __version__,
-            "llm_mode": get_llm_mode(llm_mode),
+            "llm_mode": mode,
+            "response_source": source,
             "invariants": sorted(INVARIANT_REGISTRY),
         }
 
@@ -407,6 +412,9 @@ def create_app(
                 "end": "2040-12-31",
                 "markers": markers,
             },
+            response_source="recorded"
+            if mode == "replay"
+            else ("live" if mode == "live" else "mock"),
         )
 
     @app.post("/api/reports/{report_id}/fix", response_model=FixResponse)
@@ -491,6 +499,9 @@ def create_app(
             before_passed=before_passed,
             after_passed=updated_prop.repair_succeeded,
             approved=False,
+            response_source="recorded"
+            if mode == "replay"
+            else ("live" if mode == "live" else "mock"),
         )
 
     @app.post("/api/fixes/{fix_id}/approve", response_model=FixResponse)

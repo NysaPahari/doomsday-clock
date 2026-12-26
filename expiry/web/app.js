@@ -9,6 +9,7 @@
 
   const els = {
     banner: document.getElementById("status-banner"),
+    modeSourceBadge: document.getElementById("mode-source-badge"),
     loadDemoBtn: document.getElementById("load-demo-btn"),
     analyzeForm: document.getElementById("analyze-form"),
     descriptionInput: document.getElementById("description-input"),
@@ -45,6 +46,17 @@
   function setBadge(el, kind, icon, text) {
     el.className = `badge badge-${kind}`;
     el.innerHTML = `<span aria-hidden="true">${icon}</span> ${text}`;
+  }
+
+  function updateResponseSourceBadge(source) {
+    if (!els.modeSourceBadge) return;
+    if (source === "live") {
+      setBadge(els.modeSourceBadge, "pass", "&#9679;", "Live");
+    } else if (source === "recorded") {
+      setBadge(els.modeSourceBadge, "warn", "&#128252;", "Recorded demo");
+    } else {
+      setBadge(els.modeSourceBadge, "pending", "&#9881;", "Mock mode");
+    }
   }
 
   async function apiJson(url, options = {}) {
@@ -457,8 +469,10 @@
     try {
       const health = await apiJson("/api/health");
       state.availableInvariants = health.invariants || [];
+      updateResponseSourceBadge(health.response_source || "recorded");
     } catch {
       state.availableInvariants = ["valid_iso_date", "non_negative", "same_or_earlier_dom"];
+      updateResponseSourceBadge("recorded");
     }
     els.loadDemoBtn.addEventListener("click", loadDemo);
     els.analyzeForm.addEventListener("submit", handleAnalyze);
