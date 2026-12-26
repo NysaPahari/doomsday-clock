@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "7cf607f964bf65ea6ac1ccff49a9672029785eda8d91e3349486623c962a278d",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timedelta, timezone\nfrom zoneinfo import ZoneInfo\n\n\ndef medicine_reminder_times(\n    start_utc_iso: str,\n    tz_name: str,\n    doses: int,\n    every_hours: int,\n) -> list[str]:\n    start_dt = datetime.fromisoformat(start_utc_iso)\n    if start_dt.tzinfo is None:\n        start_utc = start_dt.replace(tzinfo=timezone.utc)\n    else:\n        start_utc = start_dt.astimezone(timezone.utc)\n\n    target_tz = ZoneInfo(tz_name)\n    return [\n        (start_utc + timedelta(hours=i * every_hours)).astimezone(target_tz).isoformat()\n        for i in range(doses)\n    ]\n```",
+  "finish_reason": "stop",
+  "input_tokens": 172,
+  "latency_ms": 98125,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 196,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 196,
+    "prompt_tokens": 172,
+    "total_tokens": 698
+  }
+}

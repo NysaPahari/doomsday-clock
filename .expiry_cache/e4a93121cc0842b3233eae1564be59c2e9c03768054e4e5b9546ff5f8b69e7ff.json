@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "e4a93121cc0842b3233eae1564be59c2e9c03768054e4e5b9546ff5f8b69e7ff",
+  "cached": false,
+  "content": "```python\nimport calendar\nfrom datetime import datetime, timezone, date\n\ndef next_renewal_date(anchor_day: int) -> str:\n    today = datetime.now(timezone.utc).date()\n    year, month = today.year, today.month\n    \n    last_day_this_month = calendar.monthrange(year, month)[1]\n    day_this_month = min(anchor_day, last_day_this_month)\n    candidate = date(year, month, day_this_month)\n    \n    if candidate > today:\n        return candidate.isoformat()\n        \n    if month == 12:\n        year += 1\n        month = 1\n    else:\n        month += 1\n        \n    last_day_next_month = calendar.monthrange(year, month)[1]\n    day_next_month = min(anchor_day, last_day_next_month)\n    candidate = date(year, month, day_next_month)\n    \n    return candidate.isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 123,
+  "latency_ms": 7734,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 242,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 242,
+    "prompt_tokens": 123,
+    "total_tokens": 1144
+  }
+}

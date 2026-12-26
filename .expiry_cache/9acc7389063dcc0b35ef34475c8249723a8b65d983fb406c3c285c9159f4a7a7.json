@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "9acc7389063dcc0b35ef34475c8249723a8b65d983fb406c3c285c9159f4a7a7",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timedelta, timezone\n\n\ndef trial_expires_at(days: int) -> str:\n    expiry = datetime.now(timezone.utc) + timedelta(days=days)\n    return expiry.isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 110,
+  "latency_ms": 5437,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 54,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 54,
+    "prompt_tokens": 110,
+    "total_tokens": 438
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "edf668c5fa20d232d0553c2c633a420002086b15a54f02ad687df301cc49a421",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\n\n\ndef indian_fiscal_year() -> str:\n    now = datetime.now(ZoneInfo(\"Asia/Kolkata\"))\n    start_year = now.year if now.month >= 4 else now.year - 1\n    end_year = start_year + 1\n    return f\"FY{start_year}-{end_year % 100:02d}\"\n```",
+  "finish_reason": "stop",
+  "input_tokens": 145,
+  "latency_ms": 98827,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 102,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 102,
+    "prompt_tokens": 145,
+    "total_tokens": 632
+  }
+}

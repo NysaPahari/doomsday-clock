@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "20b458a97817b1f7b2399f41866a272413cafedff760a8c0280019db45f22930",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\n\ndef duration_between_local_times(start_local_iso: str, end_local_iso: str, tz_name: str) -> int:\n    tz = ZoneInfo(tz_name)\n    \n    start_dt = datetime.fromisoformat(start_local_iso)\n    if start_dt.tzinfo is not None:\n        start_dt = start_dt.astimezone(tz)\n    else:\n        start_dt = start_dt.replace(tzinfo=tz, fold=0)\n        \n    end_dt = datetime.fromisoformat(end_local_iso)\n    if end_dt.tzinfo is not None:\n        end_dt = end_dt.astimezone(tz)\n    else:\n        end_dt = end_dt.replace(tzinfo=tz, fold=0)\n        \n    return int((end_dt - start_dt).total_seconds())\n```",
+  "finish_reason": "stop",
+  "input_tokens": 496,
+  "latency_ms": 5094,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 229,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 229,
+    "prompt_tokens": 496,
+    "total_tokens": 725
+  }
+}

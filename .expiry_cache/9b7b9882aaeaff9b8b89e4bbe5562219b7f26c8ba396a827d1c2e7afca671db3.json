@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "9b7b9882aaeaff9b8b89e4bbe5562219b7f26c8ba396a827d1c2e7afca671db3",
+  "cached": false,
+  "content": "```python\nfrom datetime import date, datetime, timezone\n\n\ndef calculate_age(birthdate_iso: str) -> int:\n    birth_date = date.fromisoformat(birthdate_iso)\n    today = datetime.now(timezone.utc).date()\n    if birth_date > today:\n        raise ValueError(\"Birthdate cannot be in the future\")\n    return today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))\n```",
+  "finish_reason": "stop",
+  "input_tokens": 132,
+  "latency_ms": 161858,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 117,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 117,
+    "prompt_tokens": 132,
+    "total_tokens": 1074
+  }
+}

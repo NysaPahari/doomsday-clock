@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "a49bfff557974823dba2640a452f37a0971935700c28af40d9810868b19b20f1",
+  "cached": false,
+  "content": "```python\nfrom datetime import date, timedelta\nimport calendar\n\ndef billing_cycle_end(start_iso: str) -> str:\n    start = date.fromisoformat(start_iso)\n    year = start.year\n    month = start.month + 1\n    if month > 12:\n        month = 1\n        year += 1\n    \n    _, last_day = calendar.monthrange(year, month)\n    target_day = min(start.day, last_day)\n    next_anniversary = date(year, month, target_day)\n    end_date = next_anniversary - timedelta(days=1)\n    \n    return end_date.isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 117,
+  "latency_ms": 5827,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 163,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 163,
+    "prompt_tokens": 117,
+    "total_tokens": 1871
+  }
+}

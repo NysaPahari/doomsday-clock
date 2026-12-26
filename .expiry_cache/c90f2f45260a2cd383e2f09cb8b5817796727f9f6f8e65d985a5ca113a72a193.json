@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "c90f2f45260a2cd383e2f09cb8b5817796727f9f6f8e65d985a5ca113a72a193",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timedelta, timezone\n\ndef elapsed_working_days(start_iso: str) -> int:\n    dt = datetime.fromisoformat(start_iso.replace('Z', '+00:00'))\n    start_date = dt.date()\n    today_date = datetime.now(timezone.utc).date()\n    \n    d1 = start_date + timedelta(days=1)\n    d2 = today_date\n    \n    if d1 > d2:\n        return 0\n        \n    total_days = (d2 - d1).days + 1\n    weeks = total_days // 7\n    rem = total_days % 7\n    \n    count = weeks * 5\n    start_weekday = d1.weekday()\n    \n    for i in range(rem):\n        if (start_weekday + i) % 7 < 5:\n            count += 1\n            \n    return count\n```",
+  "finish_reason": "stop",
+  "input_tokens": 115,
+  "latency_ms": 5530,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 222,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 222,
+    "prompt_tokens": 115,
+    "total_tokens": 1813
+  }
+}

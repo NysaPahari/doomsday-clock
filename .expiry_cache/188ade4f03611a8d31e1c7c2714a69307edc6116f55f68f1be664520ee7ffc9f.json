@@ -1,0 +1,15 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "188ade4f03611a8d31e1c7c2714a69307edc6116f55f68f1be664520ee7ffc9f",
+  "cached": false,
+  "content": "```python\nfrom datetime import date, datetime, timezone\n\n\ndef age_in_months(birthdate_iso: str) -> int:\n    birthdate = date.fromisoformat(birthdate_iso)\n    today = datetime.now(timezone.utc).date()\n\n    months = (today.year - birthdate.year) * 12 + (today.month - birthdate.month)\n    if today.day < birthdate.day:\n        months -= 1\n\n    return months\n```",
+  "finish_reason": "stop",
+  "mode": "live",
+  "model": "gemini-helium",
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 106,
+    "prompt_tokens": 138,
+    "total_tokens": 631
+  }
+}

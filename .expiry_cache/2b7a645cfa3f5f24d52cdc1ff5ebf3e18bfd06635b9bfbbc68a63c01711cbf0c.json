@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "2b7a645cfa3f5f24d52cdc1ff5ebf3e18bfd06635b9bfbbc68a63c01711cbf0c",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone\n\ndef countdown_to_event(event_utc_iso: str) -> dict:\n    now = datetime.now(timezone.utc)\n    event_time = datetime.fromisoformat(event_utc_iso)\n    if event_time.tzinfo is None:\n        event_time = event_time.replace(tzinfo=timezone.utc)\n    \n    diff = event_time - now\n    total_seconds = int(diff.total_seconds())\n    \n    if total_seconds <= 0:\n        return {\"days\": 0, \"hours\": 0, \"minutes\": 0, \"seconds\": 0}\n        \n    days, remainder = divmod(total_seconds, 86400)\n    hours, remainder = divmod(remainder, 3600)\n    minutes, seconds = divmod(remainder, 60)\n    \n    return {\n        \"days\": days,\n        \"hours\": hours,\n        \"minutes\": minutes,\n        \"seconds\": seconds\n    }\n```",
+  "finish_reason": "stop",
+  "input_tokens": 123,
+  "latency_ms": 7329,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 245,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 245,
+    "prompt_tokens": 123,
+    "total_tokens": 1247
+  }
+}

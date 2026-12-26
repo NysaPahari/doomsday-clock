@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "ce74566ec3b8a84503acf82f27a9695f0c26cc808595c155941cd6847bf1878b",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone\n\n\ndef is_business_day() -> bool:\n    return datetime.now(timezone.utc).weekday() < 5\n```",
+  "finish_reason": "stop",
+  "input_tokens": 125,
+  "latency_ms": 122702,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 39,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 125,
+    "total_tokens": 344
+  }
+}

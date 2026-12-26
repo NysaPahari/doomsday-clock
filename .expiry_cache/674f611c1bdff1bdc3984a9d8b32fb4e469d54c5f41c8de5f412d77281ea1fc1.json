@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "674f611c1bdff1bdc3984a9d8b32fb4e469d54c5f41c8de5f412d77281ea1fc1",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone\n\ndef calculate_age(birthdate_iso: str) -> int:\n    birth_date = datetime.fromisoformat(birthdate_iso).date()\n    today = datetime.now(timezone.utc).date()\n    return today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))\n```",
+  "finish_reason": "stop",
+  "input_tokens": 96,
+  "latency_ms": 3608,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 96,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 96,
+    "prompt_tokens": 96,
+    "total_tokens": 781
+  }
+}

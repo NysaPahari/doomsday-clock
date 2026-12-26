@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "e94286909d8daa4d959466496548d8241054bbd90b68dd9de6d645e9e3e66f4b",
+  "cached": false,
+  "content": "from datetime import datetime, timezone\n\n\ndef countdown_to_event(event_utc_iso: str) -> dict:\n    event_dt = datetime.fromisoformat(event_utc_iso)\n    if event_dt.tzinfo is None:\n        event_dt = event_dt.replace(tzinfo=timezone.utc)\n    else:\n        event_dt = event_dt.astimezone(timezone.utc)\n\n    now = datetime.now(timezone.utc)\n    total_seconds = int((event_dt - now).total_seconds())\n\n    if total_seconds <= 0:\n        return {\"days\": 0, \"hours\": 0, \"minutes\": 0, \"seconds\": 0}\n\n    days, rem = divmod(total_seconds, 86400)\n    hours, rem = divmod(rem, 3600)\n    minutes, seconds = divmod(rem, 60)\n\n    return {\n        \"days\": days,\n        \"hours\": hours,\n        \"minutes\": minutes,\n        \"seconds\": seconds,\n    }",
+  "finish_reason": "stop",
+  "input_tokens": 160,
+  "latency_ms": 259484,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 250,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 250,
+    "prompt_tokens": 160,
+    "total_tokens": 701
+  }
+}

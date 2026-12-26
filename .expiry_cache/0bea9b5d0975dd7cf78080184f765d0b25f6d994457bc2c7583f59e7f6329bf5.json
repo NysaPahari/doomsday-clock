@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "0bea9b5d0975dd7cf78080184f765d0b25f6d994457bc2c7583f59e7f6329bf5",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timedelta\nfrom zoneinfo import ZoneInfo\n\ndef medicine_reminder_times(start_utc_iso: str, tz_name: str, doses: int, every_hours: int) -> list[str]:\n    start_utc = datetime.fromisoformat(start_utc_iso.replace('Z', '+00:00'))\n    local_tz = ZoneInfo(tz_name)\n    \n    result = []\n    for i in range(doses):\n        dose_utc = start_utc + timedelta(hours=i * every_hours)\n        dose_local = dose_utc.astimezone(local_tz)\n        result.append(dose_local.isoformat())\n        \n    return result\n```",
+  "finish_reason": "stop",
+  "input_tokens": 135,
+  "latency_ms": 7906,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 171,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 171,
+    "prompt_tokens": 135,
+    "total_tokens": 1125
+  }
+}

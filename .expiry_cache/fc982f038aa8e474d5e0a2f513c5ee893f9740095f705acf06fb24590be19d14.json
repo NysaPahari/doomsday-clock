@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "fc982f038aa8e474d5e0a2f513c5ee893f9740095f705acf06fb24590be19d14",
+  "cached": false,
+  "content": "from datetime import date, datetime, timezone\n\n\ndef elapsed_working_days(start_iso: str) -> int:\n    try:\n        dt = datetime.fromisoformat(start_iso)\n        if dt.tzinfo is not None:\n            start_date = dt.astimezone(timezone.utc).date()\n        else:\n            start_date = dt.date()\n    except ValueError:\n        start_date = date.fromisoformat(start_iso)\n\n    today = datetime.now(timezone.utc).date()\n    if today <= start_date:\n        return 0\n\n    total_days = (today - start_date).days\n    full_weeks, remainder = divmod(total_days, 7)\n    weekdays = full_weeks * 5\n    first_weekday = (start_date.weekday() + 1) % 7\n    for i in range(remainder):\n        if (first_weekday + i) % 7 < 5:\n            weekdays += 1\n\n    return weekdays",
+  "finish_reason": "stop",
+  "input_tokens": 152,
+  "latency_ms": 52655,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 233,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 233,
+    "prompt_tokens": 152,
+    "total_tokens": 1118
+  }
+}

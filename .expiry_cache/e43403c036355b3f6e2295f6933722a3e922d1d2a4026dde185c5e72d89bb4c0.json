@@ -1,0 +1,15 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "e43403c036355b3f6e2295f6933722a3e922d1d2a4026dde185c5e72d89bb4c0",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone\n\ndef age_in_months(birthdate_iso: str) -> int:\n    bdate = datetime.fromiso",
+  "finish_reason": "length",
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 36,
+    "prompt_tokens": 103,
+    "total_tokens": 1123
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "42b5750be2d56d3d94aaa9788f6f94843b303b176a65c54df86a08b0d6e8bb2c",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone\n\ndef days_until_deadline(deadline_iso: str) -> int:\n    today = datetime.now(timezone.utc).date()\n    deadline = datetime.fromisoformat(deadline_iso).date()\n    return max(0, (deadline - today).days)\n```",
+  "finish_reason": "stop",
+  "input_tokens": 107,
+  "latency_ms": 7031,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 72,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 72,
+    "prompt_tokens": 107,
+    "total_tokens": 677
+  }
+}

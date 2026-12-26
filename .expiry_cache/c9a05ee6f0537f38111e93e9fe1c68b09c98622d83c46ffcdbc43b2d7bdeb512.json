@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "c9a05ee6f0537f38111e93e9fe1c68b09c98622d83c46ffcdbc43b2d7bdeb512",
+  "cached": false,
+  "content": "from datetime import datetime, timezone\nfrom zoneinfo import ZoneInfo\n\n\ndef duration_between_local_times(\n    start_local_iso: str, end_local_iso: str, tz_name: str\n) -> int:\n    tz = ZoneInfo(tz_name)\n    start_dt = datetime.fromisoformat(start_local_iso)\n    end_dt = datetime.fromisoformat(end_local_iso)\n\n    if start_dt.tzinfo is not None or end_dt.tzinfo is not None:\n        raise ValueError(\"Timestamps must be naive local ISO strings.\")\n\n    start_utc = start_dt.replace(tzinfo=tz).astimezone(timezone.utc)\n    end_utc = end_dt.replace(tzinfo=tz).astimezone(timezone.utc)\n\n    return int((end_utc - start_utc).total_seconds())",
+  "finish_reason": "stop",
+  "input_tokens": 159,
+  "latency_ms": 57983,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 201,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 201,
+    "prompt_tokens": 159,
+    "total_tokens": 1285
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "9245dc657d5445a17a40012137d4ae3bbc655a14b1d94255ff390cdb7a6e829b",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone, timedelta, date\n\ndef next_weekday(target_weekday: int) -> str:\n    today = datetime.now(timezone.utc).date()\n    days_ahead = target_weekday - today.weekday()\n    if days_ahead <= 0:\n        days_ahead += 7\n    next_date = today + timedelta(days=days_ahead)\n    return next_date.isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 111,
+  "latency_ms": 2375,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 102,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 102,
+    "prompt_tokens": 111,
+    "total_tokens": 213
+  }
+}

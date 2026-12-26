@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "efdcc6e26896deffd149328cfe20644688b2cce087c2e2ef816b1484a696cc7e",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timedelta, time\nfrom zoneinfo import ZoneInfo\n\ndef next_ist_midnight_utc() -> str:\n    ist = ZoneInfo(\"Asia/Kolkata\")\n    now = datetime.now(ist)\n    next_midnight_ist = datetime.combine(now.date() + timedelta(days=1), time.min, tzinfo=ist)\n    return next_midnight_ist.astimezone(ZoneInfo(\"UTC\")).isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 119,
+  "latency_ms": 7092,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 109,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 109,
+    "prompt_tokens": 119,
+    "total_tokens": 2052
+  }
+}

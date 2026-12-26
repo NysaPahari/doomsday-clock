@@ -1,0 +1,15 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "9433db63a79c9f08dde55e0dd241868475b5838cbb0a7c1a53ae464010259916",
+  "cached": false,
+  "content": "```python\nimport calendar\nfrom datetime import date\n\n\ndef add_months(start_date: str, months: int) -> str:\n    d = date.fromisoformat(start_date)\n    year, month, day = d.year, d.month, d.day\n\n    total_months = year * 12 + (month - 1) + months\n    target_year = total_months // 12\n    target_month = (total_months % 12) + 1\n\n    _, max_day = calendar.monthrange(target_year, target_month)\n    target_day = min(day, max_day)\n\n    return date(target_year, target_month, target_day).isoformat()\n```",
+  "finish_reason": "stop",
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 169,
+    "prompt_tokens": 123,
+    "total_tokens": 1230
+  }
+}

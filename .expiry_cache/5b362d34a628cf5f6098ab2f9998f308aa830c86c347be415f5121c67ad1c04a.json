@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "5b362d34a628cf5f6098ab2f9998f308aa830c86c347be415f5121c67ad1c04a",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timezone, timedelta\n\ndef session_expiry(ttl_minutes: int) -> str:\n    expiry_time = datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes)\n    return expiry_time.isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 102,
+  "latency_ms": 2016,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 61,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 61,
+    "prompt_tokens": 102,
+    "total_tokens": 163
+  }
+}

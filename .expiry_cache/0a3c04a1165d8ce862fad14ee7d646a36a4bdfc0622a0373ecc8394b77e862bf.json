@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "0a3c04a1165d8ce862fad14ee7d646a36a4bdfc0622a0373ecc8394b77e862bf",
+  "cached": false,
+  "content": "from datetime import date\n\n\ndef iso_week_number(date_iso: str) -> int:\n    return date.fromisoformat(date_iso).isocalendar().week",
+  "finish_reason": "stop",
+  "input_tokens": 140,
+  "latency_ms": 138094,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 39,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 140,
+    "total_tokens": 373
+  }
+}
