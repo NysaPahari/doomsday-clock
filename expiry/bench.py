@@ -5,11 +5,13 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+import httpx
 from pydantic import BaseModel, Field
 
 from expiry.fixer import propose_fix
@@ -20,6 +22,7 @@ from expiry.llm import (
     build_provider,
     get_llm_mode,
 )
+from expiry.oracles import OracleFinding, OracleReport
 from expiry.runner import EvaluationRecord, evaluate_task_with_llm
 from expiry.sandbox import DockerSandboxRunner
 from expiry.tasks import DEFAULT_TASKS_DIR, TaskSpec, get_task, load_tasks_dir
@@ -268,33 +271,95 @@ def run_benchmark(
         for sample_idx in range(samples)
     ]
 
+    total_items = len(work_items)
+    lock = threading.Lock()
+    completed = 0
+    consecutive_errors = 0
+
     def _run_one(item: tuple[Any, TaskSpec, int]) -> EvaluationRecord:
+        nonlocal completed, consecutive_errors
         provider, task, sample_idx = item
-        rec = evaluate_task_with_llm(
-            task,
-            provider,
-            sample_index=sample_idx,
-            mode=resolved_mode,
-            cache=cache,
-            sandbox_runner=sandbox,
-        )
-        if repair and not rec.passed and rec.code.strip():
-            fix_prop = propose_fix(
+        with lock:
+            if consecutive_errors > 10:
+                raise RuntimeError("Aborted benchmark: more than 10 consecutive provider errors.")
+        try:
+            rec = evaluate_task_with_llm(
                 task,
-                rec.code,
-                rec.report,
-                provider=provider,
+                provider,
+                sample_index=sample_idx,
                 mode=resolved_mode,
                 cache=cache,
                 sandbox_runner=sandbox,
             )
-            rec = rec.model_copy(
-                update={
-                    "repair_attempted": True,
-                    "repair_succeeded": fix_prop.repair_succeeded,
-                }
+            if repair and not rec.passed and rec.code.strip():
+                fix_prop = propose_fix(
+                    task,
+                    rec.code,
+                    rec.report,
+                    provider=provider,
+                    mode=resolved_mode,
+                    cache=cache,
+                    sandbox_runner=sandbox,
+                )
+                rec = rec.model_copy(
+                    update={
+                        "repair_attempted": True,
+                        "repair_succeeded": fix_prop.repair_succeeded,
+                    }
+                )
+            with lock:
+                consecutive_errors = 0
+                completed += 1
+                status_str = "PASS" if rec.passed else f"FAIL({','.join(rec.failed_oracles)})"
+                print(
+                    f"[{completed}/{total_items}] {provider.model} {task.id} "
+                    f"s{sample_idx} -> {status_str} (cached={rec.cached})",
+                    flush=True,
+                )
+            return rec
+        except httpx.HTTPError as exc:
+            with lock:
+                consecutive_errors += 1
+                err_count = consecutive_errors
+                completed += 1
+                print(
+                    f"[{completed}/{total_items}] {provider.model} {task.id} "
+                    f"s{sample_idx} -> HTTP_ERROR({type(exc).__name__}) "
+                    f"[consecutive={err_count}]",
+                    flush=True,
+                )
+                if err_count > 10:
+                    raise RuntimeError(
+                        f"Aborted benchmark after {err_count} consecutive HTTP errors: {exc}"
+                    ) from exc
+            reason = f"Provider HTTP error: {type(exc).__name__}"
+            finding = OracleFinding(
+                oracle="A",
+                passed=False,
+                case_name="generation",
+                message=reason,
             )
-        return rec
+            return EvaluationRecord(
+                task_id=task.id,
+                model=provider.model,
+                provider=provider.provider_name,
+                sample_index=sample_idx,
+                cache_key="",
+                cached=False,
+                mode=resolved_mode,
+                code="",
+                passed=False,
+                failed_oracles=["A"],
+                earliest_failing_date=None,
+                generation_error=reason,
+                report=OracleReport(
+                    task_id=task.id,
+                    passed=False,
+                    findings=[finding],
+                    warnings=[],
+                    earliest_failure=finding,
+                ),
+            )
 
     max_workers = max(1, jobs)
     if max_workers == 1 or len(work_items) <= 1:

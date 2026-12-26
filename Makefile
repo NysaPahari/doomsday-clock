@@ -1,7 +1,7 @@
 ifeq ($(OS),Windows_NT)
 	PYTHON ?= python
-	SETUP_PY := .venv\Scripts\python.exe
-	VENV_PY := $(if $(wildcard .venv/Scripts/python.exe),.venv\Scripts\python.exe,$(PYTHON))
+	SETUP_PY := .venv/Scripts/python.exe
+	VENV_PY := $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,$(PYTHON))
 else
 	PYTHON ?= python3
 	SETUP_PY := .venv/bin/python

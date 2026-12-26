@@ -14,7 +14,7 @@ from expiry.llm.config import DEFAULT_GEMINI_BASE_URL, load_dotenv_once
 
 DEFAULT_ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1"
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
-DEFAULT_TIMEOUT_SECONDS = 180.0
+DEFAULT_TIMEOUT_SECONDS = 90.0
 DEFAULT_MAX_RETRIES = 4
 DEFAULT_BACKOFF_BASE_SECONDS = 1.0
 
@@ -157,15 +157,21 @@ class OpenAICompatibleProvider(LLMProvider):
 
         resp: httpx.Response | None = None
         for attempt in range(self.max_retries + 1):
-            resp = httpx.post(
-                f"{self.base_url}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=payload,
-                timeout=self.timeout_seconds,
-            )
+            try:
+                resp = httpx.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                    timeout=self.timeout_seconds,
+                )
+            except (httpx.ReadTimeout, httpx.ConnectTimeout, httpx.RemoteProtocolError):
+                if attempt < self.max_retries:
+                    self._sleep(self.backoff_base_seconds * (2**attempt))
+                    continue
+                raise
             if resp.status_code in {429, 503} and attempt < self.max_retries:
                 self._sleep(self._compute_retry_delay(resp, attempt))
                 continue
