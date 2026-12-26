@@ -29,8 +29,9 @@ def run_oracles(
     sandbox = runner or DockerSandboxRunner()
     findings: list[OracleFinding] = []
     warnings = check_oracle_e(candidate_code)
+    inconclusive = False
 
-    for case in task.cases:
+    for idx, case in enumerate(task.cases):
         cand_res = sandbox.run(
             SandboxRequest(
                 code=candidate_code,
@@ -39,8 +40,11 @@ def run_oracles(
                 kwargs=case.kwargs,
                 frozen_time=case.frozen_time,
                 tz=case.tz,
+                check_determinism=(idx == 0),
             )
         )
+        if cand_res.status == "inconclusive":
+            inconclusive = True
         ref_res = sandbox.run(
             SandboxRequest(
                 code=task.reference_solution,
@@ -58,15 +62,18 @@ def run_oracles(
         if task.invariants:
             findings.extend(check_oracle_c(cand_res, task.invariants, case))
 
-    if task.tz_invariant and task.cases:
+    if task.tz_invariant and task.cases and not inconclusive:
         tz_cases = [c for c in task.cases if c.frozen_time is not None] or [task.cases[0]]
         for case in tz_cases:
             findings.append(check_oracle_d(candidate_code, task.entrypoint, case, sandbox))
 
     hard_failures = [f for f in findings if not f.is_warning and not f.passed]
+    passed = len(hard_failures) == 0 and not inconclusive
+    verdict = "inconclusive" if inconclusive else ("pass" if passed else "fail")
     return OracleReport(
         task_id=task.id,
-        passed=len(hard_failures) == 0,
+        passed=passed,
+        verdict=verdict,
         findings=findings,
         warnings=warnings,
         earliest_failure=_pick_earliest_failure(hard_failures),

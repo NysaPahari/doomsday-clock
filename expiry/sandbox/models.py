@@ -25,13 +25,14 @@ class SandboxRequest(BaseModel):
     expected_type: str | None = None
     reference_code: str | None = None
     invariants: list[dict[str, Any]] = Field(default_factory=list)
+    check_determinism: bool = False
 
 
 class SandboxResult(BaseModel):
     """Structured JSON outcome returned from executing code in the sandbox."""
 
     ok: bool
-    status: Literal["ok", "error", "timeout"]
+    status: Literal["ok", "error", "timeout", "inconclusive"]
     return_value: Any = None
     return_type: str | None = None
     error_type: str | None = None

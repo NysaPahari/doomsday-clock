@@ -23,6 +23,7 @@ CPU_LIMIT = "0.5"
 PIDS_LIMIT = "64"
 TMPFS_MOUNT = "/tmp:rw,noexec,nosuid,size=64m"
 UNSAFE_SUBPROCESS_ENV = "ALLOW_UNSAFE_SUBPROCESS"
+MAX_CODE_BYTES = 256 * 1024
 
 
 class SandboxUnavailableError(RuntimeError):
@@ -184,6 +185,29 @@ class DockerSandboxRunner:
 
     def run(self, request: SandboxRequest) -> SandboxResult:
         """Execute a `SandboxRequest` and return a structured `SandboxResult`."""
+        if not request.code or not request.code.strip():
+            return SandboxResult(
+                ok=False,
+                status="error",
+                error_type="EmptyCodeError",
+                error_message="Submitted code is empty.",
+                frozen_time=request.frozen_time,
+                tz=request.tz,
+            )
+        code_bytes = len(request.code.encode("utf-8"))
+        if code_bytes > MAX_CODE_BYTES:
+            return SandboxResult(
+                ok=False,
+                status="error",
+                error_type="InputTooLargeError",
+                error_message=(
+                    f"Code size ({code_bytes} bytes) exceeds maximum limit of "
+                    f"{MAX_CODE_BYTES} bytes."
+                ),
+                frozen_time=request.frozen_time,
+                tz=request.tz,
+            )
+
         payload = request.model_dump_json()
         timeout = request.timeout_seconds or self.default_timeout_seconds
 

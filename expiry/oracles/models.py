@@ -25,6 +25,7 @@ class OracleReport(BaseModel):
 
     task_id: str
     passed: bool
+    verdict: Literal["pass", "fail", "inconclusive"] = "pass"
     findings: list[OracleFinding] = Field(default_factory=list)
     warnings: list[OracleFinding] = Field(default_factory=list)
     earliest_failure: OracleFinding | None = None

@@ -20,6 +20,14 @@ from zoneinfo import ZoneInfo
 
 import time_machine
 
+MAX_OUTPUT_CHARS = 65_536
+
+
+def _truncate_output(text: str, limit: int = MAX_OUTPUT_CHARS) -> str:
+    if len(text) <= limit:
+        return text
+    return text[:limit] + "\n... [output truncated]"
+
 
 def _json_safe(value: Any) -> Any:
     """Convert common Python return values into JSON-serializable structures."""
@@ -321,6 +329,24 @@ def execute_payload(payload: dict[str, Any]) -> dict[str, Any]:
             if target is None or not callable(target):
                 raise AttributeError(f"Function {func_name!r} not found or not callable")
             value = target(*args, **kwargs)
+            if payload.get("check_determinism"):
+                second_value = target(*args, **kwargs)
+                if type(second_value) is not type(value) or _json_safe(second_value) != _json_safe(
+                    value
+                ):
+                    result.update(
+                        {
+                            "ok": False,
+                            "status": "inconclusive",
+                            "error_type": "NonDeterministicError",
+                            "error_message": (
+                                "Non-deterministic output across identical runs at the same "
+                                f"frozen time: {_json_safe(value)!r} vs "
+                                f"{_json_safe(second_value)!r}"
+                            ),
+                        }
+                    )
+                    return result
 
         result.update(
             {
@@ -341,8 +367,8 @@ def execute_payload(payload: dict[str, Any]) -> dict[str, Any]:
             }
         )
     finally:
-        result["stdout"] = stdout_buf.getvalue()
-        result["stderr"] = stderr_buf.getvalue()
+        result["stdout"] = _truncate_output(stdout_buf.getvalue())
+        result["stderr"] = _truncate_output(stderr_buf.getvalue())
 
     return result
 
