@@ -24,6 +24,14 @@ from expiry.llm.config import (
     get_helper_model,
     load_dotenv_once,
 )
+from expiry.llm.pricing import (
+    DEFAULT_PRICES_PATH,
+    ModelPrice,
+    PriceTable,
+    estimate_cost_usd,
+    get_prices_path,
+    load_price_table,
+)
 from expiry.llm.providers import (
     AnthropicProvider,
     MockLLMProvider,
@@ -46,6 +54,7 @@ __all__ = [
     "DEFAULT_GEMINI_BASE_URL",
     "DEFAULT_HELPER_MODEL",
     "DEFAULT_HELPER_TEMPERATURE",
+    "DEFAULT_PRICES_PATH",
     "AnthropicProvider",
     "AnalyzerProposalPayload",
     "DiskLLMCache",
@@ -56,9 +65,12 @@ __all__ = [
     "LLMRequest",
     "LLMResponse",
     "MockLLMProvider",
+    "ModelPrice",
     "OpenAICompatibleProvider",
+    "PriceTable",
     "build_provider",
     "compute_cache_key",
+    "estimate_cost_usd",
     "extract_json_object",
     "generate_structured",
     "get_bench_models_default",
@@ -66,7 +78,9 @@ __all__ = [
     "get_cache_dir",
     "get_helper_model",
     "get_llm_mode",
+    "get_prices_path",
     "load_dotenv_once",
+    "load_price_table",
     "request_cache_key",
     "scrub_secrets",
 ]

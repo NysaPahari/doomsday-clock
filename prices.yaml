@@ -1,0 +1,40 @@
+# Configurable per-1M-token USD price table for Expiry Date cost estimates.
+# WARNING: All entries below are PLACEHOLDERS — verify before use against your
+# provider's official pricing page. Never commit unverified prices as authoritative.
+# Set `input_per_1m_usd` and `output_per_1m_usd` to real numbers and `verified: true`
+# once you have confirmed them for your account/tier.
+
+currency: USD
+notice: "PLACEHOLDER — verify before use against your provider's current pricing page."
+
+models:
+  gemini-2.5-flash:
+    input_per_1m_usd: null
+    output_per_1m_usd: null
+    verified: false
+    note: "Placeholder — verify before use"
+  gemini-3.5-flash-lite:
+    input_per_1m_usd: null
+    output_per_1m_usd: null
+    verified: false
+    note: "Placeholder — verify before use"
+  gemini-helium:
+    input_per_1m_usd: null
+    output_per_1m_usd: null
+    verified: false
+    note: "Placeholder — verify before use"
+  gemini-4-neon:
+    input_per_1m_usd: null
+    output_per_1m_usd: null
+    verified: false
+    note: "Placeholder — verify before use"
+  claude-sonnet:
+    input_per_1m_usd: null
+    output_per_1m_usd: null
+    verified: false
+    note: "Placeholder — verify before use"
+  gpt-4o-mini:
+    input_per_1m_usd: null
+    output_per_1m_usd: null
+    verified: false
+    note: "Placeholder — verify before use"

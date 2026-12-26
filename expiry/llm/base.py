@@ -13,6 +13,7 @@ from expiry.llm.scrubber import scrub_secrets
 
 if TYPE_CHECKING:
     from expiry.llm.cache import DiskLLMCache
+    from expiry.safety.audit import AuditLogger
 
 LLMMode = Literal["live", "replay", "mock"]
 
@@ -95,14 +96,36 @@ class LLMProvider(ABC):
         params: dict[str, Any] | None = None,
         mode: LLMMode | None = None,
         cache: DiskLLMCache | None = None,
+        audit_logger: AuditLogger | None = None,
     ) -> LLMResponse:
         """Generate a completion with secret scrubbing, temperature control, and disk caching."""
         from expiry.llm.cache import DiskLLMCache, request_cache_key
         from expiry.llm.config import load_dotenv_once
+        from expiry.safety.audit import AuditLogger as _AuditLogger
 
         load_dotenv_once()
         resolved_mode = get_llm_mode(mode)
         disk_cache = cache or DiskLLMCache()
+        logger = audit_logger
+        if logger is None and os.environ.get("EXPIRY_AUDIT_LOG"):
+            logger = _AuditLogger()
+
+        def _audit(resp: LLMResponse, call_latency_ms: int | None) -> None:
+            if logger is None:
+                return
+            logger.record(
+                "llm_call",
+                actor=resp.provider,
+                details={
+                    "model": resp.model,
+                    "input_tokens": resp.input_tokens,
+                    "output_tokens": resp.output_tokens,
+                    "latency_ms": call_latency_ms,
+                    "cache_hit": resp.cached,
+                    "mode": resp.mode,
+                    "cache_key": resp.cache_key,
+                },
+            )
 
         clean_prompt = scrub_secrets(prompt)
         clean_system = scrub_secrets(system_prompt) if system_prompt is not None else None
@@ -119,8 +142,11 @@ class LLMProvider(ABC):
         )
         cache_key = request_cache_key(request)
 
+        t_cache = time.monotonic()
         cached = disk_cache.get(cache_key)
         if cached is not None:
+            hit_latency_ms = int((time.monotonic() - t_cache) * 1000)
+            _audit(cached, hit_latency_ms)
             return cached
 
         if resolved_mode == "replay":
@@ -130,7 +156,9 @@ class LLMProvider(ABC):
             )
 
         if resolved_mode == "mock":
+            started_mock = time.monotonic()
             content = self._generate_mock(request)
+            mock_latency_ms = int((time.monotonic() - started_mock) * 1000)
             response = LLMResponse(
                 provider=self.provider_name,
                 model=self.model,
@@ -139,8 +167,12 @@ class LLMProvider(ABC):
                 cached=False,
                 mode="mock",
                 blocked_or_empty=not bool(content.strip()),
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=mock_latency_ms,
             )
             disk_cache.put(response)
+            _audit(response, mock_latency_ms)
             return response
 
         started = time.monotonic()
@@ -151,8 +183,12 @@ class LLMProvider(ABC):
         in_tok = None
         out_tok = None
         if isinstance(usage, dict):
-            in_tok = usage.get("prompt_tokens") or usage.get("input_tokens")
-            out_tok = usage.get("completion_tokens") or usage.get("output_tokens")
+            in_tok = usage.get("prompt_tokens")
+            if in_tok is None:
+                in_tok = usage.get("input_tokens")
+            out_tok = usage.get("completion_tokens")
+            if out_tok is None:
+                out_tok = usage.get("output_tokens")
         is_empty = not bool(content.strip()) or finish_reason in {"content_filter", "safety"}
         response = LLMResponse(
             provider=self.provider_name,
@@ -169,4 +205,5 @@ class LLMProvider(ABC):
             latency_ms=latency_ms,
         )
         disk_cache.put(response)
+        _audit(response, latency_ms)
         return response
