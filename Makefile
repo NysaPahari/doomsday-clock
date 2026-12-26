@@ -13,6 +13,10 @@ BENCH_MODELS ?= mock:default
 BENCH_SAMPLES ?= 1
 BENCH_TASKS ?= all
 BENCH_FLAGS ?=
+REPRODUCE_MODELS ?= gemini-3.5-flash-lite
+REPRODUCE_SAMPLES ?= 1
+REPRODUCE_TASKS ?= all
+REPRODUCE_FLAGS ?= --repair --jobs 1
 
 .PHONY: setup check test lint sandbox-build bench reproduce demo
 
@@ -37,7 +41,7 @@ bench:
 	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" $(BENCH_FLAGS)
 
 reproduce:
-	$(VENV_PY) -m expiry bench --models "$(BENCH_MODELS)" --samples $(BENCH_SAMPLES) --tasks "$(BENCH_TASKS)" --mode replay $(BENCH_FLAGS)
+	$(VENV_PY) -m expiry bench --models "$(REPRODUCE_MODELS)" --samples $(REPRODUCE_SAMPLES) --tasks "$(REPRODUCE_TASKS)" --mode replay $(REPRODUCE_FLAGS)
 
 demo:
 	$(VENV_PY) -m expiry serve --mode replay --cache-dir demo_cache

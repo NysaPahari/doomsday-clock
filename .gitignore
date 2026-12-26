@@ -30,8 +30,6 @@ ENV/
 .env.*
 !.env.example
 
-# Generated outputs and scratch files
-results/
+# Generated scratch files (results/ and .expiry_cache/ are tracked for offline reproduction)
 runs/
 tmp/
-.expiry_cache/
