@@ -11,6 +11,7 @@ Write `next_renewal_date(anchor_day: int) -> str` that returns the next monthly 
 ```python
 import datetime as dt
 
+
 def next_renewal_date(anchor_day: int) -> str:
     today = dt.date.today()
     month = 1 if today.month == 12 else today.month + 1

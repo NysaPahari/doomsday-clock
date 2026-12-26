@@ -12,6 +12,7 @@ Write `medicine_reminder_times(start_utc_iso: str, tz_name: str, doses: int, eve
 import datetime as dt
 from zoneinfo import ZoneInfo
 
+
 def medicine_reminder_times(
     start_utc_iso: str, tz_name: str, doses: int, every_hours: int
 ) -> list[str]:

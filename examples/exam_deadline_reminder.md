@@ -11,6 +11,7 @@ Write `days_until_deadline(deadline_iso: str) -> int` returning the number of ca
 ```python
 import datetime as dt
 
+
 def days_until_deadline(deadline_iso: str) -> int:
     today = dt.date.today()
     deadline = dt.date.fromisoformat(deadline_iso)

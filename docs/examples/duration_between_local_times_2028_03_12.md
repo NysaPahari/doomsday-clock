@@ -5,8 +5,12 @@
 ## The 3-Line Bug (Python PEP 495 Same-Zone Subtraction)
 
 ```python
-start_dt = datetime.fromisoformat("2028-03-12T00:00:00").replace(tzinfo=ZoneInfo("America/Los_Angeles"))
-end_dt = datetime.fromisoformat("2028-03-13T00:00:00").replace(tzinfo=ZoneInfo("America/Los_Angeles"))
+start_dt = datetime.fromisoformat("2028-03-12T00:00:00").replace(
+    tzinfo=ZoneInfo("America/Los_Angeles")
+)
+end_dt = datetime.fromisoformat("2028-03-13T00:00:00").replace(
+    tzinfo=ZoneInfo("America/Los_Angeles")
+)
 int((end_dt - start_dt).total_seconds())  # returns 86400 instead of 82800 (23h DST day)
 ```
 
@@ -32,6 +36,7 @@ Convert both aware timestamps to UTC before subtracting:
 
 ```python
 from datetime import timezone
+
 return int((end_dt.astimezone(timezone.utc) - start_dt.astimezone(timezone.utc)).total_seconds())
 ```
 
