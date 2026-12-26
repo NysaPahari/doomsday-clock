@@ -90,7 +90,14 @@ make reproduce BENCH_MODELS="anthropic,openai" BENCH_SAMPLES=3 BENCH_TASKS=all
 
 ### Latest Benchmark Results
 
-[RESULTS PENDING: run make bench]
+Measured run `20261226T112251Z` (date: `2026-12-26`, 20 tasks × 1 sample, reproduced offline via `LLM_MODE=replay make reproduce`):
+
+> **WARNING — INCOMPLETE COMPARISON:** More than 10% of generations failed to complete for `gemini-helium` (e.g., HTTP errors or empty/blocked responses). Failure rates below are computed over **completed** generations only; generation errors are listed separately and never counted as code failures.
+
+| Model | Completed / Total | Failure Rate (95% Wilson CI) | Generation Errors | Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Median Earliest Failing Date | Repair Success (95% Wilson CI) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| `gemini-helium` | 12/20 | 0/12 0.0% (0.0%–24.2%) | 8 (40.0%) INCOMPLETE | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
+| `gemini-3.5-flash-lite` | 20/20 | 1/20 5.0% (0.9%–23.6%) | 0 (0.0%) | 0 (0.0%) | 1 (5.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `2028-03-12T08:00:00+00:00` | 0/1 0.0% (0.0%–79.3%) |
 
 ## Sandbox Hardening
 
