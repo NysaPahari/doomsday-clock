@@ -139,3 +139,58 @@ def test_legacy_raw_record_without_status_field_inferred_cleanly() -> None:
     assert ms.failed_runs == 0
     assert ms.generation_errors == 1
     assert ms.oracle_breakdown["A"].count == 0
+
+
+def test_common_tasks_comparison_12_vs_20_models() -> None:
+    all_tasks = [f"task_{i:02d}" for i in range(1, 21)]
+    # Model A completed tasks 1..12 (0 failures) and had generation_error on tasks 13..20
+    records_a = [
+        _make_record(task_id=tid, model="model-a", status="pass") for tid in all_tasks[:12]
+    ] + [
+        _make_record(task_id=tid, model="model-a", status="generation_error")
+        for tid in all_tasks[12:]
+    ]
+    # Model B completed all 20 tasks: failed on task_03 (common 12) and task_18 (outside 12)
+    records_b = []
+    for tid in all_tasks:
+        if tid in {"task_03", "task_18"}:
+            records_b.append(
+                _make_record(
+                    task_id=tid,
+                    model="model-b",
+                    status="fail",
+                    failed_oracles=["B"],
+                    earliest_date="2028-03-12T08:00:00+00:00",
+                )
+            )
+        else:
+            records_b.append(_make_record(task_id=tid, model="model-b", status="pass"))
+
+    summary = aggregate_records(
+        records_a + records_b,
+        run_id="common-12-vs-20",
+        mode="mock",
+        task_ids=all_tasks,
+        samples=1,
+    )
+    cc = summary.common_tasks_comparison
+    assert cc is not None
+    assert cc.tasks_differ is True
+    assert cc.common_tasks == all_tasks[:12]
+    assert cc.per_model_completed_tasks == {"model-a": 12, "model-b": 20}
+
+    # On the 12 common tasks: model-a is 0/12, model-b is 1/12 (task_18 excluded!)
+    rate_a = cc.per_model_failure_rate["model-a"]
+    rate_b = cc.per_model_failure_rate["model-b"]
+    assert (rate_a.count, rate_a.total) == (0, 12)
+    assert rate_a.ci_95 == wilson_interval(0, 12)
+    assert (rate_b.count, rate_b.total) == (1, 12)
+    assert rate_b.ci_95 == wilson_interval(1, 12)
+
+    md = render_summary_markdown(summary)
+    assert "## Common-Tasks Comparison" in md
+    assert "Cross-model comparisons are only valid on the common subset of **12** task(s)" in md
+    assert "Common tasks (12):" in md
+    assert "task_01" in md and "task_12" in md
+    assert "| `model-a` | 12/12 | 0/12 0.0%" in md
+    assert "| `model-b` | 12/12 | 1/12 8.3%" in md
