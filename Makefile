@@ -18,7 +18,7 @@ REPRODUCE_SAMPLES ?= 1
 REPRODUCE_TASKS ?= all
 REPRODUCE_FLAGS ?= --repair --jobs 1
 
-.PHONY: setup check test lint sandbox-build bench reproduce demo
+.PHONY: setup check test lint sandbox-build bench reproduce demo ablate
 
 setup:
 	"$(PYTHON)" -m venv .venv
@@ -45,3 +45,6 @@ reproduce:
 
 demo:
 	"$(VENV_PY)" -m expiry serve --mode replay --cache-dir demo_cache
+
+ablate:
+	"$(VENV_PY)" -m expiry ablate --mode replay

@@ -6,6 +6,7 @@ import argparse
 from collections.abc import Sequence
 
 from expiry import __version__
+from expiry.ablate import ablate_main
 from expiry.bench import bench_main
 from expiry.llm import DEFAULT_BENCH_JOBS
 from expiry.shrinker import replay_main
@@ -135,6 +136,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override disk LLM cache directory.",
     )
     serve_parser.set_defaults(func=serve_main)
+
+    ablate_parser = subparsers.add_parser(
+        "ablate",
+        help="Run three-way ablation comparing no-LLM baseline, +LLM rules, and full pipeline.",
+    )
+    ablate_parser.add_argument(
+        "--raw-jsonl",
+        default=None,
+        help="Path to raw.jsonl of generated samples (defaults to newest results/runs/*/raw.jsonl).",
+    )
+    ablate_parser.add_argument(
+        "--mode",
+        choices=["live", "replay", "mock"],
+        default=None,
+        help="Override LLM_MODE env var.",
+    )
+    ablate_parser.add_argument(
+        "--out-dir",
+        default=None,
+        help="Output directory (defaults to results/ablation).",
+    )
+    ablate_parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help="Disk LLM cache directory.",
+    )
+    ablate_parser.add_argument(
+        "--tasks-dir",
+        default="tasks",
+        help="Directory containing task YAML files.",
+    )
+    ablate_parser.add_argument(
+        "--max-samples",
+        type=int,
+        default=None,
+        help="Optional cap on number of samples evaluated.",
+    )
+    ablate_parser.set_defaults(func=ablate_main)
     return parser
 
 
