@@ -1,11 +1,16 @@
 /* Expiry Date vanilla frontend (input & rule approval) */
 (() => {
   const state = {
+    strings: {},
     availableInvariants: [],
     proposal: null,
     runData: null,
     fixData: null,
   };
+
+  function t(key, fallback) {
+    return (state.strings && state.strings[key]) || fallback;
+  }
 
   const els = {
     banner: document.getElementById("status-banner"),
@@ -29,6 +34,7 @@
     timelineContainer: document.getElementById("timeline-container"),
     failuresContainer: document.getElementById("failures-container"),
     warningsContainer: document.getElementById("warnings-container"),
+    trustPanel: document.getElementById("trust-panel"),
     fixTriggerRow: document.getElementById("fix-trigger-row"),
     suggestFixBtn: document.getElementById("suggest-fix-btn"),
     fixSection: document.getElementById("fix-section"),
@@ -341,6 +347,40 @@
     els.warningsContainer.appendChild(box);
   }
 
+  function renderTrustPanel(trust) {
+    if (!els.trustPanel || !trust) return;
+    els.trustPanel.hidden = false;
+    const sections = [
+      { title: t("trustTested", "What was tested"), items: trust.what_was_tested || [] },
+      { title: t("trustNotTested", "What was NOT tested"), items: trust.what_was_not_tested || [] },
+      { title: t("trustAiInvolved", "Where AI was involved"), items: trust.where_ai_was_involved || [] },
+      {
+        title: t("trustMeasuredByCode", "What was measured by running code"),
+        items: trust.what_was_measured_by_code || [],
+      },
+    ];
+    els.trustPanel.innerHTML = "";
+    const heading = document.createElement("h3");
+    heading.textContent = t("trustPanelHeading", "Trust & Verification Breakdown");
+    const grid = document.createElement("div");
+    grid.className = "trust-grid";
+    sections.forEach((sec) => {
+      const box = document.createElement("div");
+      box.className = "trust-box";
+      const h4 = document.createElement("h4");
+      h4.textContent = sec.title;
+      const ul = document.createElement("ul");
+      sec.items.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+      box.append(h4, ul);
+      grid.appendChild(box);
+    });
+    els.trustPanel.append(heading, grid);
+  }
+
   async function handleRunScan() {
     if (!state.proposal || !state.proposal.approved) {
       setBanner("⚠", "Approve rules before running the scan.");
@@ -366,6 +406,7 @@
       renderTimeline(data.timeline, data.scan);
       renderFailures(data.failures);
       renderWarnings(data.warnings);
+      renderTrustPanel(data.trust);
     } catch (err) {
       setBanner("✗", `Run failed: ${err.message}`);
     } finally {
@@ -466,6 +507,11 @@
   }
 
   async function init() {
+    try {
+      state.strings = await apiJson("/static/strings.json");
+    } catch {
+      state.strings = {};
+    }
     try {
       const health = await apiJson("/api/health");
       state.availableInvariants = health.invariants || [];

@@ -78,6 +78,15 @@ class FailureCard(BaseModel):
     replay_command: str
 
 
+class TrustSummary(BaseModel):
+    """Explicit breakdown of what was tested, excluded, AI-assisted, and code-measured."""
+
+    what_was_tested: list[str] = Field(default_factory=list)
+    what_was_not_tested: list[str] = Field(default_factory=list)
+    where_ai_was_involved: list[str] = Field(default_factory=list)
+    what_was_measured_by_code: list[str] = Field(default_factory=list)
+
+
 class RunResponse(BaseModel):
     report_id: str
     proposal_id: str
@@ -86,6 +95,7 @@ class RunResponse(BaseModel):
     failures: list[FailureCard] = Field(default_factory=list)
     warnings: list[OracleFinding] = Field(default_factory=list)
     timeline: dict[str, Any]
+    trust: TrustSummary = Field(default_factory=TrustSummary)
     response_source: str = "recorded"
 
 
@@ -402,6 +412,39 @@ def create_app(
             "passed": overall_passed,
         }
 
+        inv_names = [i.name for i in proposal.invariants] or ["baseline crash/timeout only"]
+        tz_list = (
+            "UTC, Asia/Kolkata, America/Los_Angeles, Pacific/Kiritimati"
+            if proposal.tz_invariant
+            else "UTC only"
+        )
+        trust = TrustSummary(
+            what_was_tested=[
+                f"Daily scan: 2027-01-01 to 2040-12-31 ({scan.dates_checked} dates checked)",
+                f"Risky dates ({len(proposal.risky_dates)}): "
+                + ", ".join(proposal.risky_dates[:5]),
+                f"Time zones: {tz_list}",
+                f"Approved rules: {', '.join(inv_names)}",
+            ],
+            what_was_not_tested=[
+                "Languages other than Python 3.11+",
+                "Network requests, databases, file I/O, or external services",
+                "OS/C-extension clocks outside Python time-machine simulation",
+                "Inputs beyond the approved arguments and keyword arguments",
+            ],
+            where_ai_was_involved=[
+                "Rule and risky-date proposal (reviewed and approved by human before running)",
+                "One-sentence plain-language impact explanation (checked against run data)",
+                "Optional fix suggestion (retested in sandbox, never auto-applied)",
+            ],
+            what_was_measured_by_code=[
+                "Sandbox crashes, exceptions, and timeouts (Oracle A)",
+                "Approved invariant checks against actual return values (Oracle C)",
+                "Time-zone metamorphic check across simulated time zones (Oracle D)",
+                "Static stale-assumption warnings (Oracle E — informational only)",
+            ],
+        )
+
         return RunResponse(
             report_id=report_id,
             proposal_id=proposal_id,
@@ -414,6 +457,7 @@ def create_app(
                 "end": "2040-12-31",
                 "markers": markers,
             },
+            trust=trust,
             response_source="recorded"
             if mode == "replay"
             else ("live" if mode == "live" else "mock"),
