@@ -8,3 +8,4 @@
 - [x] Phase 6: Fixer with held-out retesting, no-reference-leakage guarantee, human approval gate + audit log, and `bench.py` repair success rate with Wilson 95% intervals
 - [x] Phase 7: FastAPI server, vanilla HTML/CSS/JS frontend (rule approval, 2027-2040 timeline, failure cards, fix diff + approval, benchmark results page), offline reproducible `make demo` with `demo_cache/`, and accessibility pass
 - [x] Phase 8: Documentation (`README.md`, `docs/ARCHITECTURE.md`, `docs/RESPONSIBLE_AI.md`, `docs/MODELS_AND_DATA.md`, `LICENSE`), GitHub Actions CI workflow, final verification pass (`make check`, `make demo`, fresh clone, secret history audit), and `v0.1.0` release tag
+- [x] Phase 9: Honest status table (`docs/HONEST_STATUS.md`), Live vs Recorded demo UI badge, robustness suite + `inconclusive` verdict, mandatory baseline rules + prompt-injection defence, and README limitations
