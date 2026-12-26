@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from expiry.oracles import run_oracles
-from expiry.sandbox import DockerSandboxRunner
+from expiry.sandbox import DockerSandboxRunner, docker_available
 from expiry.tasks import TaskSpec, load_tasks_dir
 
 EXPECTED_TASK_IDS = {
@@ -45,8 +45,8 @@ def test_reference_passes_all_oracles_and_naive_fails_at_least_one(
     task: TaskSpec,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("expiry.sandbox.runner.docker_available", lambda: False)
-    monkeypatch.setenv("ALLOW_UNSAFE_SUBPROCESS", "1")
+    if not docker_available():
+        monkeypatch.setenv("ALLOW_UNSAFE_SUBPROCESS", "1")
 
     runner = DockerSandboxRunner()
 
