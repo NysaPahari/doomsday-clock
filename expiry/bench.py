@@ -109,6 +109,9 @@ class BenchSummary(BaseModel):
     models: dict[str, ModelSummary]
     per_task_cost_latency: dict[str, CostLatencyStats] = Field(default_factory=dict)
     run_cost_latency: CostLatencyStats = Field(default_factory=CostLatencyStats)
+    jobs: int = 1
+    max_sandboxes: int | None = None
+    parallel_speedup: float | None = None
 
 
 def _record_tokens(rec: EvaluationRecord) -> tuple[int, int]:
@@ -181,6 +184,8 @@ def aggregate_records(
     samples: int,
     price_table: PriceTable | None = None,
     run_wall_time_ms: int | None = None,
+    jobs: int = 1,
+    max_sandboxes: int | None = None,
 ) -> BenchSummary:
     """Aggregate raw `EvaluationRecord` items into per-model summaries."""
     table = price_table if price_table is not None else load_price_table()
@@ -257,6 +262,10 @@ def aggregate_records(
         price_table=table,
         override_wall_ms=run_wall_time_ms,
     )
+    serial_work_ms = sum(r.wall_time_ms for r in records)
+    speedup: float | None = None
+    if jobs > 1 and run_stats.wall_time_ms > 0 and serial_work_ms > 0:
+        speedup = round(serial_work_ms / run_stats.wall_time_ms, 2)
 
     return BenchSummary(
         run_id=run_id,
@@ -267,6 +276,9 @@ def aggregate_records(
         models=summaries,
         per_task_cost_latency=per_task_stats,
         run_cost_latency=run_stats,
+        jobs=jobs,
+        max_sandboxes=max_sandboxes,
+        parallel_speedup=speedup,
     )
 
 
@@ -328,6 +340,19 @@ def render_summary_markdown(summary: BenchSummary) -> str:
             f"{rc.sandbox_time_share:.1%} sandbox ({_fmt_sec(rc.sandbox_latency_ms)}) vs "
             f"{rc.llm_time_share:.1%} model ({_fmt_sec(rc.llm_latency_ms)})",
             f"- **Cache hits / misses:** {rc.cache_hits} hits / {rc.cache_misses} misses",
+            f"- **Concurrency:** `--jobs {summary.jobs}`"
+            + (
+                f" (max {summary.max_sandboxes} parallel sandboxes)"
+                if summary.max_sandboxes is not None
+                else ""
+            )
+            + (
+                f", observed speed-up `{summary.parallel_speedup:.2f}x` "
+                "(sum of per-sample wall time / run wall-clock; bounded by API rate limits and "
+                "sandbox cap)"
+                if summary.parallel_speedup is not None
+                else " (serial run)"
+            ),
             "",
             "### Per Model",
             "",
@@ -410,6 +435,7 @@ def run_benchmark(
     sandbox_runner: DockerSandboxRunner | None = None,
     repair: bool = False,
     jobs: int = DEFAULT_BENCH_JOBS,
+    max_sandboxes: int | None = None,
 ) -> tuple[Path, BenchSummary]:
     """Run benchmark across `models` x `tasks` x `samples` and write artifacts."""
     resolved_mode = get_llm_mode(mode)
@@ -418,7 +444,12 @@ def run_benchmark(
     target_dir.mkdir(parents=True, exist_ok=True)
 
     cache = DiskLLMCache(cache_dir=cache_dir)
-    sandbox = sandbox_runner or DockerSandboxRunner()
+    if sandbox_runner is not None:
+        sandbox = sandbox_runner
+    elif max_sandboxes is not None:
+        sandbox = DockerSandboxRunner(max_concurrent_sandboxes=max_sandboxes)
+    else:
+        sandbox = DockerSandboxRunner()
 
     providers = [build_provider(model_spec) for model_spec in models]
     work_items = [
@@ -539,6 +570,8 @@ def run_benchmark(
         task_ids=[t.id for t in tasks],
         samples=samples,
         run_wall_time_ms=run_wall_ms,
+        jobs=max_workers,
+        max_sandboxes=sandbox.max_concurrent_sandboxes,
     )
     (target_dir / "summary.json").write_text(
         json.dumps(summary.model_dump(mode="json"), indent=2),
@@ -598,6 +631,7 @@ def bench_main(args: Any) -> int:
         cache_dir=args.cache_dir,
         repair=getattr(args, "repair", False),
         jobs=getattr(args, "jobs", DEFAULT_BENCH_JOBS),
+        max_sandboxes=getattr(args, "max_sandboxes", None),
     )
     print(f"Benchmark complete: {out_dir}")
     for model_name, ms in summary.models.items():

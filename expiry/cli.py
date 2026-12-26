@@ -99,6 +99,12 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Maximum concurrent workers (default: {DEFAULT_BENCH_JOBS}).",
     )
     bench_parser.add_argument(
+        "--max-sandboxes",
+        type=int,
+        default=None,
+        help="Maximum parallel sandbox containers/processes (default: EXPIRY_MAX_SANDBOXES or 4).",
+    )
+    bench_parser.add_argument(
         "--no-llm",
         action="store_true",
         help="Run deterministic rule-only baseline with no LLM calls.",

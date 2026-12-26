@@ -30,6 +30,9 @@ class AnthropicProvider(LLMProvider):
         api_key: str | None = None,
         base_url: str | None = None,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        backoff_base_seconds: float = DEFAULT_BACKOFF_BASE_SECONDS,
+        sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         load_dotenv_once()
         resolved_model = model or os.environ.get("ANTHROPIC_MODEL", "")
@@ -43,6 +46,9 @@ class AnthropicProvider(LLMProvider):
             base_url or os.environ.get("ANTHROPIC_BASE_URL") or DEFAULT_ANTHROPIC_BASE_URL
         ).rstrip("/")
         self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self.backoff_base_seconds = backoff_base_seconds
+        self._sleep = sleep_fn
 
     def _require_api_key(self) -> str:
         load_dotenv_once()
@@ -64,16 +70,29 @@ class AnthropicProvider(LLMProvider):
         if request.system_prompt:
             body["system"] = request.system_prompt
 
-        resp = httpx.post(
-            f"{self.base_url}/messages",
-            headers={
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
-            },
-            json=body,
-            timeout=self.timeout_seconds,
-        )
+        headers = {
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        resp: httpx.Response | None = None
+        for attempt in range(self.max_retries + 1):
+            resp = httpx.post(
+                f"{self.base_url}/messages",
+                headers=headers,
+                json=body,
+                timeout=self.timeout_seconds,
+            )
+            if resp.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
+                retry_after = resp.headers.get("Retry-After")
+                if retry_after and retry_after.replace(".", "", 1).isdigit():
+                    delay = float(retry_after)
+                else:
+                    delay = self.backoff_base_seconds * (2**attempt)
+                self._sleep(delay)
+                continue
+            break
+        assert resp is not None
         resp.raise_for_status()
         data = resp.json()
         self._last_finish_reason = data.get("stop_reason")

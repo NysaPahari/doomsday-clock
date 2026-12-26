@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -24,6 +25,7 @@ PIDS_LIMIT = "64"
 TMPFS_MOUNT = "/tmp:rw,noexec,nosuid,size=64m"
 UNSAFE_SUBPROCESS_ENV = "ALLOW_UNSAFE_SUBPROCESS"
 MAX_CODE_BYTES = 256 * 1024
+DEFAULT_MAX_CONCURRENT_SANDBOXES = int(os.environ.get("EXPIRY_MAX_SANDBOXES", "4"))
 
 
 class SandboxUnavailableError(RuntimeError):
@@ -179,12 +181,30 @@ class DockerSandboxRunner:
         self,
         image: str = DEFAULT_IMAGE,
         default_timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        max_concurrent_sandboxes: int = DEFAULT_MAX_CONCURRENT_SANDBOXES,
     ) -> None:
         self.image = image
         self.default_timeout_seconds = default_timeout_seconds
+        self.max_concurrent_sandboxes = max(1, max_concurrent_sandboxes)
+        self._semaphore = threading.BoundedSemaphore(self.max_concurrent_sandboxes)
+        self._counter_lock = threading.Lock()
+        self._active_sandboxes = 0
+        self.peak_concurrent_sandboxes = 0
 
     def run(self, request: SandboxRequest) -> SandboxResult:
         """Execute a `SandboxRequest` and return a structured `SandboxResult`."""
+        with self._semaphore:
+            with self._counter_lock:
+                self._active_sandboxes += 1
+                if self._active_sandboxes > self.peak_concurrent_sandboxes:
+                    self.peak_concurrent_sandboxes = self._active_sandboxes
+            try:
+                return self._run_unlocked(request)
+            finally:
+                with self._counter_lock:
+                    self._active_sandboxes -= 1
+
+    def _run_unlocked(self, request: SandboxRequest) -> SandboxResult:
         if not request.code or not request.code.strip():
             return SandboxResult(
                 ok=False,
