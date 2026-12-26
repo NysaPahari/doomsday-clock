@@ -1,0 +1,114 @@
+name: Doomsday Clock PR Check (No-LLM Baseline)
+
+on:
+  pull_request:
+    paths:
+      - "**/*.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  doomsday-clock-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Expiry Date
+        run: pip install -e .
+
+      - name: Build hardened Docker sandbox image
+        run: docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
+
+      - name: Run --no-llm baseline check on changed Python files
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          if [ -n "$BASE_SHA" ]; then
+            FILES=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.py' | grep -v '^tests/' || true)
+          else
+            FILES=""
+          fi
+
+          python - "$FILES" <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          files = [f.strip() for f in sys.argv[1].splitlines() if f.strip() and Path(f.strip()).is_file()]
+          results = []
+          for path in files:
+              proc = subprocess.run(
+                  [sys.executable, "-m", "expiry", "check", path, "--no-llm", "--json"],
+                  capture_output=True,
+                  text=True,
+                  check=False,
+              )
+              if proc.stdout.strip():
+                  try:
+                      results.append(json.loads(proc.stdout))
+                  except json.JSONDecodeError:
+                      pass
+
+          failures = [r for r in results if not r.get("passed", True)]
+          failing_dates = sorted(
+              r["earliest_failing_date"] for r in failures if r.get("earliest_failing_date")
+          )
+          earliest = failing_dates[0] if failing_dates else None
+
+          lines = ["### Expiry Date (Doomsday Clock) — Baseline Check (`--no-llm`)", ""]
+          if not files:
+              lines.append("No changed non-test Python files to check.")
+          elif not failures:
+              lines.append(f"**Status:** PASS across {len(results)} file(s) (no API keys used).")
+          else:
+              lines.append(f"**Status:** FAIL ({len(failures)}/{len(results)} file(s) failed).")
+              lines.append(f"**Earliest failing date:** `{earliest or 'unknown'}`")
+              lines.append("")
+              lines.append("| File | Entrypoint | Earliest Failing Date | Oracles |")
+              lines.append("| --- | --- | --- | --- |")
+              for r in failures:
+                  oracles = ", ".join(r.get("failed_oracles") or []) or "—"
+                  lines.append(
+                      f"| `{r['file']}` | `{r['entrypoint']}` | "
+                      f"`{r.get('earliest_failing_date') or 'unknown'}` | {oracles} |"
+                  )
+          lines.extend(
+              [
+                  "",
+                  "_Python only. Clean results mean no failure was found under the tested "
+                  "dates and time zones, not a safety guarantee._",
+              ]
+          )
+          Path("doomsday_comment.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Comment earliest failing date on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.existsSync("doomsday_comment.md")
+              ? fs.readFileSync("doomsday_comment.md", "utf8")
+              : "Expiry Date baseline check did not produce a report.";
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
