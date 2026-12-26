@@ -87,10 +87,20 @@ class TrustSummary(BaseModel):
     what_was_measured_by_code: list[str] = Field(default_factory=list)
 
 
+CONFIDENCE_LABELS: dict[str, str] = {
+    "failure_proven": "Failure proven (replay it yourself)",
+    "warning": "Warning (stale-assumption pattern, not proven)",
+    "no_failure_found": "No failure found (not a safety guarantee)",
+    "inconclusive": "Inconclusive",
+}
+
+
 class RunResponse(BaseModel):
     report_id: str
     proposal_id: str
     passed: bool
+    verdict_status: str = "no_failure_found"
+    confidence_label: str = CONFIDENCE_LABELS["no_failure_found"]
     scan: DateScanResult
     failures: list[FailureCard] = Field(default_factory=list)
     warnings: list[OracleFinding] = Field(default_factory=list)
@@ -445,10 +455,21 @@ def create_app(
             ],
         )
 
+        if oracle_report.verdict == "inconclusive":
+            verdict_status = "inconclusive"
+        elif not overall_passed:
+            verdict_status = "failure_proven"
+        elif oracle_report.warnings:
+            verdict_status = "warning"
+        else:
+            verdict_status = "no_failure_found"
+
         return RunResponse(
             report_id=report_id,
             proposal_id=proposal_id,
             passed=overall_passed,
+            verdict_status=verdict_status,
+            confidence_label=CONFIDENCE_LABELS[verdict_status],
             scan=scan,
             failures=failure_cards,
             warnings=oracle_report.warnings,

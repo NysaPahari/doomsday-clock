@@ -278,7 +278,7 @@
     if (!failures || failures.length === 0) {
       const clean = document.createElement("p");
       clean.className = "badge badge-pass";
-      clean.innerHTML = `<span aria-hidden="true">&#10003;</span> No failures detected across tested dates and time zones`;
+      clean.innerHTML = `<span aria-hidden="true">&#10003;</span> ${t("confidenceNoFailure", "No failure found (not a safety guarantee)")}`;
       els.failuresContainer.appendChild(clean);
       return;
     }
@@ -293,8 +293,8 @@
       const header = document.createElement("div");
       header.className = "failure-card-header";
       header.innerHTML = `
-        <span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> Failed · Oracle ${f.oracle}</span>
-        <span><strong>Date:</strong> <code>${f.frozen_time || "N/A"}</code> (${f.tz})</span>
+        <span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> ${t("confidenceFailureProven", "Failure proven (replay it yourself)")} <span class="advanced-only">· Oracle ${f.oracle}</span></span>
+        <span><strong>Date:</strong> <code>${f.frozen_time || "N/A"}</code> <span class="advanced-only">(${f.tz})</span></span>
       `;
 
       const impact = document.createElement("p");
@@ -336,7 +336,7 @@
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", "Static stale-assumption warnings");
     const heading = document.createElement("strong");
-    heading.innerHTML = `<span aria-hidden="true">&#9888;</span> Static Warnings (Oracle E — informational, not failures)`;
+    heading.innerHTML = `<span aria-hidden="true">&#9888;</span> ${t("confidenceWarning", "Warning (stale-assumption pattern, not proven)")}`;
     const ul = document.createElement("ul");
     warnings.forEach((w) => {
       const li = document.createElement("li");
@@ -394,14 +394,24 @@
       });
       state.runData = data;
       els.resultsSection.hidden = false;
-      if (data.passed) {
-        setBadge(els.runStatusBadge, "pass", "&#10003;", "Passed");
+      const status = data.verdict_status || (data.passed ? "no_failure_found" : "failure_proven");
+      const label = data.confidence_label || t("confidenceNoFailure", "No failure found (not a safety guarantee)");
+      if (status === "inconclusive") {
+        setBadge(els.runStatusBadge, "warn", "&#63;", label);
         els.fixTriggerRow.hidden = true;
-        setBanner("✓", "Scan completed with no failures found.");
-      } else {
-        setBadge(els.runStatusBadge, "fail", "&#10007;", `Failed (${data.failures.length})`);
+        setBanner("⚠", label);
+      } else if (status === "failure_proven") {
+        setBadge(els.runStatusBadge, "fail", "&#10007;", label);
         els.fixTriggerRow.hidden = false;
-        setBanner("✗", `Found ${data.failures.length} failure(s). Inspect timeline or click Suggest Fix.`);
+        setBanner("✗", `${label} — ${data.failures.length} failure(s) found.`);
+      } else if (status === "warning") {
+        setBadge(els.runStatusBadge, "warn", "&#9888;", label);
+        els.fixTriggerRow.hidden = true;
+        setBanner("⚠", label);
+      } else {
+        setBadge(els.runStatusBadge, "pass", "&#10003;", label);
+        els.fixTriggerRow.hidden = true;
+        setBanner("✓", label);
       }
       renderTimeline(data.timeline, data.scan);
       renderFailures(data.failures);
