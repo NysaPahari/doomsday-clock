@@ -214,9 +214,10 @@ def test_empty_or_blocked_response_records_failed_generation_without_crashing(
     cache = DiskLLMCache(cache_dir=tmp_path)
 
     rec = evaluate_task_with_llm(task, provider, mode="mock", cache=cache)
+    assert rec.status == "generation_error"
     assert rec.passed is False
     assert rec.model == "gemini-4-neon"
-    assert rec.failed_oracles == ["A"]
+    assert rec.failed_oracles == []
     assert rec.generation_error is not None
     assert "Empty or blocked" in rec.generation_error
 
