@@ -1,0 +1,169 @@
+# Running Expiry Date (`doomsday-clock`)
+
+This guide lets anyone run Expiry Date on **Windows, macOS, or Linux**—completely offline with no API key, or live against your own Python code with your own API key.
+
+---
+
+## 1. Prerequisites
+
+| Tool | Required Version / Notes |
+| --- | --- |
+| **Python** | `3.11+` (`python --version` or `python3 --version`) |
+| **Docker** | Docker Desktop (Windows/macOS) or Docker Engine (Linux) — **must be running** before executing untrusted code |
+| **Git** | Any recent version (`git --version`) |
+| **Windows timezone data** | `pip install tzdata` (required on Windows for Python's `zoneinfo.ZoneInfo`) |
+| **`make`** *(optional)* | Pre-installed on macOS/Linux; optional on Windows (`mingw32-make` or use the plain `python -m expiry ...` commands below) |
+
+---
+
+## 2. Setup
+
+### Clone and install
+
+**macOS / Linux:**
+```bash
+git clone https://github.com/NysaPahari/doomsday-clock.git
+cd doomsday-clock
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -e ".[dev]"
+docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
+```
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/NysaPahari/doomsday-clock.git
+cd doomsday-clock
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]" tzdata
+docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
+```
+
+### Make targets and plain Python equivalents
+
+| Purpose | `make` form | Plain Python equivalent (no `make` needed) |
+| --- | --- | --- |
+| Create venv & install | `make setup` | `python -m venv .venv` then `pip install -e ".[dev]"` |
+| Build sandbox image | `make sandbox-build` | `docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .` |
+| Lint + tests | `make check` | `python -m ruff check .` and `python -m pytest` |
+| Offline benchmark reproduction | `make reproduce` | `python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --mode replay --repair --jobs 1` |
+| Offline web demo | `make demo` | `python -m expiry serve --mode replay --cache-dir demo_cache` |
+| One-command judge check | `make judge` | `python -m expiry judge` |
+| Three-way ablation | `make ablate` | `python -m expiry ablate --mode replay` |
+
+---
+
+## 3. Three Ways to Run
+
+### Option A: Offline Benchmark Reproduction (`LLM_MODE=replay`) — No Key, No Network
+
+Replays the committed benchmark cache (`.expiry_cache/`) through the sandbox and regenerates `results/runs/<timestamp>/summary.md`. Never touches the network.
+
+**Command (`make`):**
+```bash
+LLM_MODE=replay make reproduce
+```
+**Command (Windows PowerShell / no `make`):**
+```powershell
+$env:LLM_MODE="replay"
+python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --mode replay --repair --jobs 1
+```
+**One-command judge verification** (runs offline reproduction + 20-task validity tests + demo server health check):
+```bash
+python -m expiry judge
+```
+- **Expected output:** `20/20` tasks evaluated for `gemini-3.5-flash-lite` (`1/20` failed, `5.0%`, 95% Wilson CI `0.9%–23.6%`, earliest failing date `2028-03-12T08:00:00+00:00`), matching the committed `results/runs/20261226T120913Z/summary.md`.
+- **Approximate time:** ~1–3 minutes (sandbox execution only; zero API wait).
+
+---
+
+### Option B: Offline Web Demo (`make demo`) — No Key, No Network
+
+Starts the local FastAPI web app replaying pre-recorded responses from `demo_cache/`, displaying the **"Recorded demo"** badge in the header.
+
+**Command (`make`):**
+```bash
+make demo
+```
+**Command (no `make`):**
+```bash
+python -m expiry serve --mode replay --cache-dir demo_cache
+```
+- **Expected output:** Uvicorn starts on `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000` in your browser, click **Load Buggy Demo (add_months)** → **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** → **Suggest Fix** → **Approve & Apply Fix**.
+- **Approximate time:** Starts in ~2 seconds; full demo walkthrough takes ~15–30 seconds.
+
+---
+
+### Option C: Live Run on Your Own Code with Your Own API Key
+
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Get a Gemini API key from [aistudio.google.com](https://aistudio.google.com).
+3. Edit `.env` (never commit it) and set:
+   ```env
+   LLM_MODE=live
+   OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+   OPENAI_API_KEY=your-gemini-api-key-here
+   EXPIRY_BENCH_MODELS=<model-id-copied-from-google-ai-studio>
+   EXPIRY_HELPER_MODEL=<model-id-copied-from-google-ai-studio>
+   ```
+   Copy the exact model ID from Google AI Studio's model list.
+4. Check a single Python file (or start the live web UI):
+   ```bash
+   # Cheap path: deterministic baseline + at most 1 LLM call
+   python -m expiry check path/to/your_file.py --fast --mode live
+
+   # Or zero-LLM deterministic baseline (no key needed)
+   python -m expiry check path/to/your_file.py --no-llm
+
+   # Or start the live web UI ("Live" badge)
+   python -m expiry serve --mode live
+   ```
+- **Quota & cost note:** Free-tier Gemini keys have low daily rate/request limits and may not include every model. A full 20-task live benchmark may not be feasible on the free tier, whereas checking a single code sample needs only a handful of calls (1–3 calls, or 0 calls with `--no-llm`).
+- **Expected output:** Structured verdict (*Failure proven*, *Warning*, *No failure found*, or *Inconclusive*), earliest failing date, and optional grounded explanation / verified fix.
+- **Approximate time:** ~5–20 seconds per file depending on API latency.
+
+---
+
+## 4. Supported and Tested Models
+
+The committed benchmark run on **2026-12-26** (`results/runs/20261226T112251Z` live, `results/runs/20261226T120913Z` offline replay) tested these exact model IDs:
+
+| Model ID | Provider Endpoint | Benchmark Date | Status in Committed Cache |
+| --- | --- | --- | --- |
+| `gemini-3.5-flash-lite` | `https://generativelanguage.googleapis.com/v1beta/openai/` | 2026-12-26 | 20/20 tasks + repair cached (reproducible offline via `make reproduce`) |
+| `gemini-helium` | `https://generativelanguage.googleapis.com/v1beta/openai/` | 2026-12-26 | 20/20 tasks recorded in `results/runs/20261226T112251Z` (8 empty/blocked) |
+
+Any Anthropic model (`ANTHROPIC_API_KEY` + `ANTHROPIC_MODEL`) or OpenAI-compatible model (`OPENAI_BASE_URL` + `OPENAI_API_KEY`) is also supported through the unified provider interface.
+
+---
+
+## 5. Troubleshooting
+
+| Symptom / Error | Plain Meaning | Fix |
+| --- | --- | --- |
+| `SandboxUnavailableError: Docker is unavailable` | Docker Desktop / Docker Engine is stopped or not installed. | Start Docker Desktop and wait until `docker info` succeeds. For local dev on trusted code only, you may set `ALLOW_UNSAFE_SUBPROCESS=1`. |
+| `Sandbox image 'doomsday-clock-sandbox' not found` | Sandbox image has not been built yet. | Run `docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .` |
+| `HTTP 401 Unauthorized` | API key is missing, expired, or invalid. | Check `OPENAI_API_KEY` (or `ANTHROPIC_API_KEY`) in `.env`. |
+| `HTTP 403 Forbidden` | Your key does not have permission or billing enabled for this model/region. | Pick a model enabled for your account in Google AI Studio. |
+| `HTTP 404 Not Found` | The model ID or base URL does not exist. | Verify `OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` and copy the exact model ID from Google AI Studio. |
+| `HTTP 429 Too Many Requests` | Rate limit or daily free-tier quota exceeded. | Expiry Date retries automatically with backoff; keep `--jobs 1` or `--jobs 2`, or switch to `--no-llm` / `--mode replay`. |
+| `not in cache; run with LLM_MODE=live and your own key` | Strict `replay` mode refused to call the network for an uncached prompt/model. | Use a cached model (`gemini-3.5-flash-lite` for `reproduce`, or `demo_cache` for `demo`), or switch to `LLM_MODE=live` with your own key. |
+| `ZoneInfoNotFoundError` on Windows | Windows lacks system IANA tzdata by default. | Run `pip install tzdata` inside `.venv`. |
+| `'make' is not recognized` on Windows | GNU Make is not installed on Windows by default. | Use the plain `python -m expiry ...` commands in Section 2, or install `mingw32-make`. |
+| `time.tzset()` differences on Windows fallback | `time.tzset()` is POSIX-only; local subprocess fallback on Windows cannot shift the OS timezone. | Run with Docker (`doomsday-clock-sandbox` runs Linux). |
+
+---
+
+## 6. Security
+
+- **`.env` is ignored by git** (verified via `git check-ignore .env`). Never commit `.env` or paste API keys into tracked files.
+- **Rotate or delete** your API key in Google AI Studio once you finish testing.
+- **Secret scrubbing:** `expiry/llm/scrubber.py` strips common API key, token, and password patterns before any prompt reaches an LLM or `feedback.jsonl`.
+- **Isolated sandbox:** Untrusted code executes inside Docker as non-root (`10001:10001`) with `--network none`, `--read-only`, `--tmpfs /tmp`, `--memory 256m`, `--cpus 0.5`, `--pids-limit 64`, `--cap-drop ALL`, `--security-opt no-new-privileges`, and a 20s timeout.
+- **Refusal rule:** If Docker is unavailable, Expiry Date refuses to run untrusted code unless you deliberately set `ALLOW_UNSAFE_SUBPROCESS=1`.

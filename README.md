@@ -4,6 +4,8 @@ The Doomsday Clock for AI-written code: it time-travels your code through leap d
 
 Verdicts come from executing Python code inside a sandbox, never from an LLM judging code.
 
+> **New here?** See **[RUNNING.md](RUNNING.md)** for full Windows/macOS/Linux setup, offline reproduction (`make judge` / `make reproduce`), the offline web demo (`make demo`), live API key instructions, and troubleshooting.
+
 ## What the Doomsday Clock Shows
 
 The countdown header summarizes the execution verdict across the simulated 2027–2040 scan window:
@@ -59,17 +61,17 @@ Then open `http://127.0.0.1:8000` (Analyzer) and `http://127.0.0.1:8000/results`
 You can verify Expiry Date completely offline (no API key or network needed) or run a live check with your own key:
 
 ```bash
-# 1. Reproduce the committed benchmark summary offline from the tracked cache
-LLM_MODE=replay make reproduce
+# 1. One-command offline check (reproduces benchmark + validity tests + demo health)
+python -m expiry judge     # or: make judge
 
 # 2. Launch the offline reproducible web demo (pre-recorded demo_cache/)
-make demo
+python -m expiry serve --mode replay --cache-dir demo_cache   # or: make demo
 
-# 3. Optional: run a one-sample live benchmark with your own API key in .env
+# 3. Optional: run a one-sample live check with your own API key in .env
 LLM_MODE=live python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --repair --jobs 1
 ```
 
-Live runs use the user's own API key, and provider free-tier rate or daily quota limits may apply.
+Live runs use the reader's own API key, and provider free-tier rate or daily limits may apply. See [RUNNING.md](RUNNING.md) for step-by-step setup on Windows, macOS, and Linux.
 
 ## Benchmarking & Reproducibility
 
