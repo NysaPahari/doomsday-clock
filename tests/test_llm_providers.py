@@ -237,6 +237,6 @@ def test_replay_mode_cache_miss_raises_clear_error_and_never_calls_network(
 
     with pytest.raises(
         LLMCacheMissError,
-        match="not in cache, run with LLM_MODE=live and your own key",
+        match="not in cache; run with LLM_MODE=live and your own key",
     ):
         provider.generate("uncached prompt", mode="replay", cache=cache)
