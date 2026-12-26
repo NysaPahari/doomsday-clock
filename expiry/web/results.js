@@ -17,6 +17,20 @@
     heading.textContent = `Run ${run.run_id} (${run.mode} mode · ${(run.tasks || []).length} tasks · ${run.samples} sample(s))`;
     section.appendChild(heading);
 
+    const hasIncomplete =
+      Boolean(run.incomplete_comparison) ||
+      Object.values(run.models || {}).some((ms) => Boolean(ms.incomplete_comparison));
+    if (hasIncomplete) {
+      const warn = document.createElement("div");
+      warn.className = "warning-list";
+      warn.setAttribute("role", "alert");
+      warn.innerHTML =
+        "<strong><span aria-hidden='true'>&#9888;</span> INCOMPLETE COMPARISON:</strong> " +
+        "More than 10% of generations failed to complete for at least one model. " +
+        "Failure rates below are computed over completed generations only; generation errors are listed separately.";
+      section.appendChild(warn);
+    }
+
     const tableWrap = document.createElement("div");
     tableWrap.className = "table-scroll";
 
@@ -26,8 +40,10 @@
       <thead>
         <tr>
           <th scope="col">Model</th>
+          <th scope="col">Completed / Total</th>
           <th scope="col">Status</th>
           <th scope="col">Failure Rate (95% Wilson CI)</th>
+          <th scope="col">Generation Errors</th>
           <th scope="col">Oracle A</th>
           <th scope="col">Oracle B</th>
           <th scope="col">Oracle C</th>
@@ -45,10 +61,16 @@
       const fr = ms.failure_rate || { count: 0, total: 0, rate: 0, ci_95: [0, 0] };
       const ob = ms.oracle_breakdown || {};
       const rs = ms.repair_success_rate || { count: 0, total: 0, rate: 0, ci_95: [0, 0] };
+      const completed = ms.completed_runs !== undefined ? ms.completed_runs : ms.total_runs;
+      const genErrors =
+        ms.generation_errors !== undefined ? ms.generation_errors : ms.empty_or_blocked_count || 0;
       const statusHtml =
         ms.failed_runs === 0
           ? `<span class="badge badge-pass"><span aria-hidden="true">&#10003;</span> Clean</span>`
-          : `<span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> ${ms.failed_runs}/${ms.total_runs} Failed</span>`;
+          : `<span class="badge badge-fail"><span aria-hidden="true">&#10007;</span> ${ms.failed_runs}/${completed} Failed</span>`;
+      const genErrBadge = ms.incomplete_comparison
+        ? `<span class="badge badge-warn"><span aria-hidden="true">&#9888;</span> ${genErrors} (INCOMPLETE)</span>`
+        : `${genErrors}`;
       const repairCell =
         rs.total > 0
           ? `${rs.count}/${rs.total} ${fmtPct(rs.rate)} (${fmtPct(rs.ci_95[0])}–${fmtPct(rs.ci_95[1])})`
@@ -57,8 +79,10 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><code>${modelName}</code></td>
+        <td>${completed}/${ms.total_runs}</td>
         <td>${statusHtml}</td>
-        <td>${fmtPct(fr.rate)} (${fmtPct(fr.ci_95[0])}–${fmtPct(fr.ci_95[1])})</td>
+        <td>${fr.total > 0 ? `${fr.count}/${fr.total} ${fmtPct(fr.rate)} (${fmtPct(fr.ci_95[0])}–${fmtPct(fr.ci_95[1])})` : "—"}</td>
+        <td>${genErrBadge}</td>
         <td>${(ob.A && ob.A.count) || 0}</td>
         <td>${(ob.B && ob.B.count) || 0}</td>
         <td>${(ob.C && ob.C.count) || 0}</td>

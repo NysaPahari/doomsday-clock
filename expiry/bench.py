@@ -86,7 +86,10 @@ class ModelSummary(BaseModel):
 
     model: str
     total_runs: int
+    completed_runs: int = 0
     failed_runs: int
+    generation_errors: int = 0
+    incomplete_comparison: bool = False
     failure_rate: RateWithCI
     oracle_breakdown: dict[str, RateWithCI] = Field(default_factory=dict)
     warning_count: int = 0
@@ -106,6 +109,7 @@ class BenchSummary(BaseModel):
     model_ids: list[str] = Field(default_factory=list)
     tasks: list[str]
     samples: int
+    incomplete_comparison: bool = False
     models: dict[str, ModelSummary]
     per_task_cost_latency: dict[str, CostLatencyStats] = Field(default_factory=dict)
     run_cost_latency: CostLatencyStats = Field(default_factory=CostLatencyStats)
@@ -198,52 +202,64 @@ def aggregate_records(
     summaries: dict[str, ModelSummary] = {}
     for model_name, model_records in by_model.items():
         total = len(model_records)
-        failed = sum(1 for r in model_records if not r.passed)
-        failure_ci = wilson_interval(failed, total)
+        completed = 0
+        failed = 0
+        generation_errors = 0
 
         oracle_counts: Counter[str] = Counter()
         warning_count = 0
-        empty_or_blocked_count = 0
         failing_dates: list[str] = []
         repair_attempted = 0
         repair_succeeded = 0
 
         for rec in model_records:
-            for oracle in rec.failed_oracles:
-                oracle_counts[oracle] += 1
+            status = rec.resolved_status()
+            if status == "generation_error":
+                generation_errors += 1
+                continue
+
+            completed += 1
             warning_count += len(rec.report.warnings)
-            if rec.generation_error or not rec.code.strip():
-                empty_or_blocked_count += 1
-            if not rec.passed and rec.earliest_failing_date:
-                failing_dates.append(rec.earliest_failing_date)
+            if status == "fail":
+                failed += 1
+                for oracle in rec.failed_oracles:
+                    oracle_counts[oracle] += 1
+                if rec.earliest_failing_date:
+                    failing_dates.append(rec.earliest_failing_date)
             if rec.repair_attempted:
                 repair_attempted += 1
                 if rec.repair_succeeded:
                     repair_succeeded += 1
+
+        failure_ci = wilson_interval(failed, completed)
+        incomplete = total > 0 and (generation_errors / total) > 0.10
 
         breakdown: dict[str, RateWithCI] = {}
         for oracle_name in ("A", "B", "C", "D"):
             cnt = oracle_counts.get(oracle_name, 0)
             breakdown[oracle_name] = RateWithCI(
                 count=cnt,
-                total=total,
-                rate=round(cnt / total, 4) if total else 0.0,
-                ci_95=wilson_interval(cnt, total),
+                total=completed,
+                rate=round(cnt / completed, 4) if completed else 0.0,
+                ci_95=wilson_interval(cnt, completed),
             )
 
         summaries[model_name] = ModelSummary(
             model=model_name,
             total_runs=total,
+            completed_runs=completed,
             failed_runs=failed,
+            generation_errors=generation_errors,
+            incomplete_comparison=incomplete,
             failure_rate=RateWithCI(
                 count=failed,
-                total=total,
-                rate=round(failed / total, 4) if total else 0.0,
+                total=completed,
+                rate=round(failed / completed, 4) if completed else 0.0,
                 ci_95=failure_ci,
             ),
             oracle_breakdown=breakdown,
             warning_count=warning_count,
-            empty_or_blocked_count=empty_or_blocked_count,
+            empty_or_blocked_count=generation_errors,
             median_earliest_failing_date=median_iso_date(failing_dates),
             repair_success_rate=RateWithCI(
                 count=repair_succeeded,
@@ -267,12 +283,14 @@ def aggregate_records(
     if jobs > 1 and run_stats.wall_time_ms > 0 and serial_work_ms > 0:
         speedup = round(serial_work_ms / run_stats.wall_time_ms, 2)
 
+    any_incomplete = any(ms.incomplete_comparison for ms in summaries.values())
     return BenchSummary(
         run_id=run_id,
         mode=mode,
         model_ids=list(summaries.keys()),
         tasks=task_ids,
         samples=samples,
+        incomplete_comparison=any_incomplete,
         models=summaries,
         per_task_cost_latency=per_task_stats,
         run_cost_latency=run_stats,
@@ -293,11 +311,27 @@ def render_summary_markdown(summary: BenchSummary) -> str:
         f"- **Tasks ({len(summary.tasks)}):** {', '.join(summary.tasks)}",
         f"- **Samples per task:** {summary.samples}",
         "",
-        "| Model | Failed / Total | Failure Rate (95% Wilson CI) | "
-        "Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Empty/Blocked | "
-        "Median Earliest Failing Date | Repair Success (95% Wilson CI) |",
-        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |",
     ]
+    if summary.incomplete_comparison:
+        incomplete_models = [m for m, ms in summary.models.items() if ms.incomplete_comparison]
+        lines.extend(
+            [
+                "> **WARNING — INCOMPLETE COMPARISON:** More than 10% of generations failed to "
+                f"complete for {', '.join(f'`{m}`' for m in incomplete_models)} (e.g., HTTP "
+                "errors or empty/blocked responses). Failure rates below are computed over "
+                "**completed** generations only; generation errors are listed separately and "
+                "never counted as code failures.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "| Model | Completed / Total | Failure Rate (95% Wilson CI) | Generation Errors | "
+            "Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | "
+            "Median Earliest Failing Date | Repair Success (95% Wilson CI) |",
+            "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |",
+        ]
+    )
     for model_name, ms in summary.models.items():
         fr = ms.failure_rate
         ci_lo, ci_hi = fr.ci_95
@@ -312,12 +346,23 @@ def render_summary_markdown(summary: BenchSummary) -> str:
             repair_cell = f"{rs.count}/{rs.total} {rs.rate:.1%} ({r_lo:.1%}–{r_hi:.1%})"
         else:
             repair_cell = "—"
+        gen_err_rate = (ms.generation_errors / ms.total_runs) if ms.total_runs else 0.0
+        gen_err_cell = (
+            f"{ms.generation_errors} ({gen_err_rate:.1%}) INCOMPLETE"
+            if ms.incomplete_comparison
+            else f"{ms.generation_errors} ({gen_err_rate:.1%})"
+        )
+        fail_cell = (
+            f"{fr.count}/{fr.total} {fr.rate:.1%} ({ci_lo:.1%}–{ci_hi:.1%})"
+            if fr.total > 0
+            else "—"
+        )
         lines.append(
-            f"| `{model_name}` | {ms.failed_runs}/{ms.total_runs} | "
-            f"{fr.rate:.1%} ({ci_lo:.1%}–{ci_hi:.1%}) | "
+            f"| `{model_name}` | {ms.completed_runs}/{ms.total_runs} | "
+            f"{fail_cell} | {gen_err_cell} | "
             f"{oa.count} ({oa.rate:.1%}) | {ob.count} ({ob.rate:.1%}) | "
             f"{oc.count} ({oc.rate:.1%}) | {od.count} ({od.rate:.1%}) | "
-            f"{ms.warning_count} | {ms.empty_or_blocked_count} | `{med}` | {repair_cell} |"
+            f"{ms.warning_count} | `{med}` | {repair_cell} |"
         )
 
     def _fmt_cost(val: float | None) -> str:
@@ -543,8 +588,9 @@ def run_benchmark(
                 cached=False,
                 mode=resolved_mode,
                 code="",
+                status="generation_error",
                 passed=False,
-                failed_oracles=["A"],
+                failed_oracles=[],
                 earliest_failing_date=None,
                 generation_error=reason,
                 report=OracleReport(
@@ -645,7 +691,9 @@ def bench_main(args: Any) -> int:
     for model_name, ms in summary.models.items():
         fr = ms.failure_rate
         print(
-            f"  {model_name}: {ms.failed_runs}/{ms.total_runs} failed "
-            f"({fr.rate:.1%}, 95% CI {fr.ci_95[0]:.1%}..{fr.ci_95[1]:.1%})"
+            f"  {model_name}: completed {ms.completed_runs}/{ms.total_runs}, "
+            f"failed {ms.failed_runs}/{ms.completed_runs} "
+            f"({fr.rate:.1%}, 95% CI {fr.ci_95[0]:.1%}..{fr.ci_95[1]:.1%}), "
+            f"gen_errors={ms.generation_errors}"
         )
     return 0

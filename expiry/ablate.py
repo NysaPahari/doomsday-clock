@@ -125,7 +125,11 @@ def run_ablation(
         for line in raw_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    samples = [r for r in all_records if r.code.strip() and r.task_id in tasks_by_id]
+    samples = [
+        r
+        for r in all_records
+        if r.resolved_status() != "generation_error" and r.code.strip() and r.task_id in tasks_by_id
+    ]
     if max_samples is not None:
         samples = samples[:max_samples]
 

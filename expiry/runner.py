@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -55,6 +55,9 @@ def build_generation_prompt(task: TaskSpec) -> str:
     )
 
 
+ResultStatus = Literal["pass", "fail", "generation_error"]
+
+
 class EvaluationRecord(BaseModel):
     """Structured result for one generated sample evaluated against a task."""
 
@@ -66,6 +69,7 @@ class EvaluationRecord(BaseModel):
     cached: bool = False
     mode: LLMMode
     code: str
+    status: ResultStatus | None = None
     passed: bool
     failed_oracles: list[str] = Field(default_factory=list)
     earliest_failing_date: str | None = None
@@ -79,6 +83,14 @@ class EvaluationRecord(BaseModel):
     repair_attempted: bool = False
     repair_succeeded: bool | None = None
     report: OracleReport
+
+    def resolved_status(self) -> ResultStatus:
+        """Return normalized status (`pass`, `fail`, or `generation_error`)."""
+        if self.status is not None:
+            return self.status
+        if self.generation_error or not self.code.strip():
+            return "generation_error"
+        return "pass" if self.passed else "fail"
 
 
 def evaluate_task_with_llm(
@@ -153,8 +165,9 @@ def evaluate_task_with_llm(
             cached=response.cached,
             mode=response.mode,
             code="",
+            status="generation_error",
             passed=False,
-            failed_oracles=["A"],
+            failed_oracles=[],
             earliest_failing_date=None,
             generation_error=reason,
             usage=response.usage,
@@ -185,6 +198,7 @@ def evaluate_task_with_llm(
         cached=response.cached,
         mode=response.mode,
         code=code,
+        status="pass" if report.passed else "fail",
         passed=report.passed,
         failed_oracles=failed_oracles,
         earliest_failing_date=earliest_date,
