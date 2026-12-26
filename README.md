@@ -106,6 +106,7 @@ If Docker is unavailable, Expiry Date refuses to run untrusted code unless `ALLO
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Honest Component Status](docs/HONEST_STATUS.md)
 - [Responsible AI & Safeguards](docs/RESPONSIBLE_AI.md)
 - [Models, Libraries & Data](docs/MODELS_AND_DATA.md)
 - [License (MIT)](LICENSE)
@@ -113,5 +114,6 @@ If Docker is unavailable, Expiry Date refuses to run untrusted code unless `ALLO
 ## Limitations
 
 - **Python only.** Expiry Date evaluates Python 3.11+ functions only.
-- **No safety guarantee.** A clean result means no failure was found under the tested dates, time zones, inputs, and oracles — it is not a proof of correctness or production safety.
+- **Only Python-level clock reads are simulated.** `time-machine` intercepts Python/C-level `datetime` and `time` calls inside the sandbox process; external system clocks, native libraries that bypass Python clock hooks, database server clocks, and remote network timestamps are not simulated.
+- **A clean result is not a guarantee.** Passing all tested dates, time zones, inputs, and oracles means no failure was found under those specific checks — it is not a proof of correctness or production safety.
 - **Timezone shifting on Windows fallback:** `time.tzset()` is POSIX-only; full local time-zone shifting for naive `datetime.now()`/`date.today()` calls requires the Linux Docker sandbox.
