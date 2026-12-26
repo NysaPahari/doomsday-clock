@@ -144,7 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
     ablate_parser.add_argument(
         "--raw-jsonl",
         default=None,
-        help="Path to raw.jsonl of generated samples (defaults to newest results/runs/*/raw.jsonl).",
+        help="Path to raw.jsonl of generated samples (default: newest run).",
     )
     ablate_parser.add_argument(
         "--mode",

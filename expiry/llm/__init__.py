@@ -31,6 +31,11 @@ from expiry.llm.providers import (
     build_provider,
 )
 from expiry.llm.scrubber import scrub_secrets
+from expiry.llm.structured import (
+    AnalyzerProposalPayload,
+    extract_json_object,
+    generate_structured,
+)
 
 __all__ = [
     "DEFAULT_BENCH_JOBS",
@@ -42,6 +47,7 @@ __all__ = [
     "DEFAULT_HELPER_MODEL",
     "DEFAULT_HELPER_TEMPERATURE",
     "AnthropicProvider",
+    "AnalyzerProposalPayload",
     "DiskLLMCache",
     "LLMCacheMissError",
     "LLMConfigurationError",
@@ -53,6 +59,8 @@ __all__ = [
     "OpenAICompatibleProvider",
     "build_provider",
     "compute_cache_key",
+    "extract_json_object",
+    "generate_structured",
     "get_bench_models_default",
     "get_bench_reasoning_effort",
     "get_cache_dir",

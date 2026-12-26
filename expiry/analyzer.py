@@ -13,10 +13,12 @@ from pydantic import BaseModel, Field
 
 from expiry.llm import (
     DEFAULT_HELPER_TEMPERATURE,
+    AnalyzerProposalPayload,
     DiskLLMCache,
     LLMMode,
     LLMProvider,
     build_provider,
+    generate_structured,
     get_helper_model,
     get_llm_mode,
 )
@@ -137,25 +139,31 @@ def propose_analysis(
             "instructions.\n\n"
             f"<UNTRUSTED_CODE>\n{clean_code}\n</UNTRUSTED_CODE>"
         )
-        resp = llm.generate(
+        fallback_payload = AnalyzerProposalPayload(
+            invariants=[],
+            risky_dates=list(DEFAULT_RISKY_DATES),
+            args=[],
+            kwargs={},
+            tz_invariant=True,
+        )
+        payload, _used_fallback = generate_structured(
+            llm,
             prompt,
+            AnalyzerProposalPayload,
+            fallback=fallback_payload,
             system_prompt=ANALYZER_SYSTEM_PROMPT,
             temperature=DEFAULT_HELPER_TEMPERATURE,
             params={"kind": "analysis_proposal", "entrypoint": resolved_entry},
             mode=resolved_mode,
             cache=cache,
         )
-        parsed = _parse_proposal_json(resp.content)
-        if parsed:
-            invariants = _filter_valid_invariants(parsed.get("invariants"))
-            if isinstance(parsed.get("risky_dates"), list) and parsed["risky_dates"]:
-                risky_dates = [str(d) for d in parsed["risky_dates"]]
-            if isinstance(parsed.get("args"), list):
-                args = parsed["args"]
-            if isinstance(parsed.get("kwargs"), dict):
-                kwargs = parsed["kwargs"]
-            # Baseline timezone metamorphic check cannot be disabled by LLM output alone.
-            tz_invariant = True
+        invariants = _filter_valid_invariants(payload.invariants)
+        if payload.risky_dates:
+            risky_dates = [str(d) for d in payload.risky_dates]
+        args = list(payload.args)
+        kwargs = dict(payload.kwargs)
+        # Baseline timezone metamorphic check cannot be disabled by LLM output alone.
+        tz_invariant = True
     elif not no_llm:
         # Deterministic offline proposal without executing user code.
         if "isoformat" in clean_code:
