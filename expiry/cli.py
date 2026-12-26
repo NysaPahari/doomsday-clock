@@ -9,6 +9,7 @@ from expiry import __version__
 from expiry.ablate import ablate_main
 from expiry.bench import bench_main
 from expiry.fast import check_main
+from expiry.judge import DEFAULT_JUDGE_MODEL, judge_main
 from expiry.llm import DEFAULT_BENCH_JOBS
 from expiry.shrinker import replay_main
 
@@ -225,6 +226,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional cap on number of samples evaluated.",
     )
     ablate_parser.set_defaults(func=ablate_main)
+
+    judge_parser = subparsers.add_parser(
+        "judge",
+        help="Run offline reproduction, validity tests, and demo server health check.",
+    )
+    judge_parser.add_argument(
+        "--model",
+        default=DEFAULT_JUDGE_MODEL,
+        help=f"Cached model ID to reproduce offline (default: {DEFAULT_JUDGE_MODEL}).",
+    )
+    judge_parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help="Disk LLM cache directory (defaults to .expiry_cache).",
+    )
+    judge_parser.add_argument(
+        "--tasks-dir",
+        default="tasks",
+        help="Directory containing task YAML files.",
+    )
+    judge_parser.set_defaults(func=judge_main)
     return parser
 
 
