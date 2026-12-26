@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -70,6 +71,11 @@ class EvaluationRecord(BaseModel):
     earliest_failing_date: str | None = None
     generation_error: str | None = None
     usage: dict[str, Any] | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    llm_latency_ms: int = 0
+    sandbox_latency_ms: int = 0
+    wall_time_ms: int = 0
     repair_attempted: bool = False
     repair_succeeded: bool | None = None
     report: OracleReport
@@ -89,6 +95,8 @@ def evaluate_task_with_llm(
     """Generate code for `task` via `provider`, strip fences, and run Oracles A-E."""
     prompt = build_generation_prompt(task)
     effort = reasoning_effort if reasoning_effort is not None else get_bench_reasoning_effort()
+    t_start = time.monotonic()
+    t_llm = time.monotonic()
     response = provider.generate(
         prompt,
         system_prompt=SYSTEM_PROMPT,
@@ -103,6 +111,18 @@ def evaluate_task_with_llm(
         mode=mode,
         cache=cache,
     )
+    llm_ms = int((time.monotonic() - t_llm) * 1000)
+    if llm_ms == 0 and response.latency_ms and not response.cached:
+        llm_ms = response.latency_ms
+
+    in_tok = response.input_tokens or 0
+    out_tok = response.output_tokens or 0
+    if (in_tok == 0 and out_tok == 0) and isinstance(response.usage, dict):
+        in_tok = int(response.usage.get("prompt_tokens") or response.usage.get("input_tokens") or 0)
+        out_tok = int(
+            response.usage.get("completion_tokens") or response.usage.get("output_tokens") or 0
+        )
+
     code = strip_code_fences(response.content)
     if response.blocked_or_empty or not code.strip():
         reason = (
@@ -138,10 +158,18 @@ def evaluate_task_with_llm(
             earliest_failing_date=None,
             generation_error=reason,
             usage=response.usage,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            llm_latency_ms=llm_ms,
+            sandbox_latency_ms=0,
+            wall_time_ms=int((time.monotonic() - t_start) * 1000),
             report=report,
         )
 
+    t_sb = time.monotonic()
     report = run_oracles(task, code, runner=sandbox_runner)
+    sandbox_ms = int((time.monotonic() - t_sb) * 1000)
+    wall_ms = int((time.monotonic() - t_start) * 1000)
     failed_oracles = sorted(
         {f.oracle for f in report.findings if not f.is_warning and not f.passed}
     )
@@ -162,6 +190,11 @@ def evaluate_task_with_llm(
         earliest_failing_date=earliest_date,
         generation_error=None,
         usage=response.usage,
+        input_tokens=in_tok,
+        output_tokens=out_tok,
+        llm_latency_ms=llm_ms,
+        sandbox_latency_ms=sandbox_ms,
+        wall_time_ms=wall_ms,
         report=report,
     )
 

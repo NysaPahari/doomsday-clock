@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import math
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,8 +20,11 @@ from expiry.llm import (
     DEFAULT_BENCH_JOBS,
     DiskLLMCache,
     LLMMode,
+    PriceTable,
     build_provider,
+    estimate_cost_usd,
     get_llm_mode,
+    load_price_table,
 )
 from expiry.oracles import OracleFinding, OracleReport
 from expiry.runner import EvaluationRecord, evaluate_task_with_llm
@@ -61,6 +65,22 @@ class RateWithCI(BaseModel):
     ci_95: tuple[float, float]
 
 
+class CostLatencyStats(BaseModel):
+    """Aggregated token usage, estimated cost, and sandbox vs model latency breakdown."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
+    estimated_cost_usd: float | None = None
+    llm_latency_ms: int = 0
+    sandbox_latency_ms: int = 0
+    wall_time_ms: int = 0
+    sandbox_time_share: float = 0.0
+    llm_time_share: float = 0.0
+    cache_hits: int = 0
+    cache_misses: int = 0
+
+
 class ModelSummary(BaseModel):
     """Aggregated benchmark metrics for a single model."""
 
@@ -75,6 +95,7 @@ class ModelSummary(BaseModel):
     repair_success_rate: RateWithCI = Field(
         default_factory=lambda: RateWithCI(count=0, total=0, rate=0.0, ci_95=(0.0, 0.0))
     )
+    cost_latency: CostLatencyStats = Field(default_factory=CostLatencyStats)
 
 
 class BenchSummary(BaseModel):
@@ -86,6 +107,69 @@ class BenchSummary(BaseModel):
     tasks: list[str]
     samples: int
     models: dict[str, ModelSummary]
+    per_task_cost_latency: dict[str, CostLatencyStats] = Field(default_factory=dict)
+    run_cost_latency: CostLatencyStats = Field(default_factory=CostLatencyStats)
+
+
+def _record_tokens(rec: EvaluationRecord) -> tuple[int, int]:
+    in_tok = rec.input_tokens
+    out_tok = rec.output_tokens
+    if (in_tok == 0 and out_tok == 0) and isinstance(rec.usage, dict):
+        in_tok = int(rec.usage.get("prompt_tokens") or rec.usage.get("input_tokens") or 0)
+        out_tok = int(rec.usage.get("completion_tokens") or rec.usage.get("output_tokens") or 0)
+    return in_tok, out_tok
+
+
+def _build_cost_latency(
+    records: list[EvaluationRecord],
+    *,
+    price_table: PriceTable,
+    override_wall_ms: int | None = None,
+) -> CostLatencyStats:
+    in_tok_total = 0
+    out_tok_total = 0
+    llm_ms = 0
+    sandbox_ms = 0
+    wall_ms = 0
+    cache_hits = 0
+    cache_misses = 0
+    cost_parts: list[float] = []
+    any_missing_cost = False
+
+    for rec in records:
+        in_tok, out_tok = _record_tokens(rec)
+        in_tok_total += in_tok
+        out_tok_total += out_tok
+        llm_ms += rec.llm_latency_ms
+        sandbox_ms += rec.sandbox_latency_ms
+        wall_ms += rec.wall_time_ms
+        if rec.cached:
+            cache_hits += 1
+        else:
+            cache_misses += 1
+        est = estimate_cost_usd(rec.model, in_tok, out_tok, price_table=price_table)
+        if est is None:
+            any_missing_cost = True
+        else:
+            cost_parts.append(est)
+
+    active_ms = llm_ms + sandbox_ms
+    sb_share = round(sandbox_ms / active_ms, 4) if active_ms > 0 else 0.0
+    llm_share = round(llm_ms / active_ms, 4) if active_ms > 0 else 0.0
+    est_cost = round(sum(cost_parts), 6) if (cost_parts and not any_missing_cost) else None
+    return CostLatencyStats(
+        input_tokens=in_tok_total,
+        output_tokens=out_tok_total,
+        total_tokens=in_tok_total + out_tok_total,
+        estimated_cost_usd=est_cost,
+        llm_latency_ms=llm_ms,
+        sandbox_latency_ms=sandbox_ms,
+        wall_time_ms=override_wall_ms if override_wall_ms is not None else wall_ms,
+        sandbox_time_share=sb_share,
+        llm_time_share=llm_share,
+        cache_hits=cache_hits,
+        cache_misses=cache_misses,
+    )
 
 
 def aggregate_records(
@@ -95,11 +179,16 @@ def aggregate_records(
     mode: LLMMode,
     task_ids: list[str],
     samples: int,
+    price_table: PriceTable | None = None,
+    run_wall_time_ms: int | None = None,
 ) -> BenchSummary:
     """Aggregate raw `EvaluationRecord` items into per-model summaries."""
+    table = price_table if price_table is not None else load_price_table()
     by_model: dict[str, list[EvaluationRecord]] = {}
+    by_task: dict[str, list[EvaluationRecord]] = {}
     for rec in records:
         by_model.setdefault(rec.model, []).append(rec)
+        by_task.setdefault(rec.task_id, []).append(rec)
 
     summaries: dict[str, ModelSummary] = {}
     for model_name, model_records in by_model.items():
@@ -157,7 +246,17 @@ def aggregate_records(
                 rate=round(repair_succeeded / repair_attempted, 4) if repair_attempted else 0.0,
                 ci_95=wilson_interval(repair_succeeded, repair_attempted),
             ),
+            cost_latency=_build_cost_latency(model_records, price_table=table),
         )
+
+    per_task_stats = {
+        tid: _build_cost_latency(by_task.get(tid, []), price_table=table) for tid in task_ids
+    }
+    run_stats = _build_cost_latency(
+        records,
+        price_table=table,
+        override_wall_ms=run_wall_time_ms,
+    )
 
     return BenchSummary(
         run_id=run_id,
@@ -166,6 +265,8 @@ def aggregate_records(
         tasks=task_ids,
         samples=samples,
         models=summaries,
+        per_task_cost_latency=per_task_stats,
+        run_cost_latency=run_stats,
     )
 
 
@@ -206,6 +307,62 @@ def render_summary_markdown(summary: BenchSummary) -> str:
             f"{oc.count} ({oc.rate:.1%}) | {od.count} ({od.rate:.1%}) | "
             f"{ms.warning_count} | {ms.empty_or_blocked_count} | `{med}` | {repair_cell} |"
         )
+
+    def _fmt_cost(val: float | None) -> str:
+        return f"${val:.6f}" if val is not None else "unconfigured (`prices.yaml`)"
+
+    def _fmt_sec(ms: int) -> str:
+        return f"{ms / 1000.0:.2f}s"
+
+    rc = summary.run_cost_latency
+    lines.extend(
+        [
+            "",
+            "## Cost & Latency",
+            "",
+            f"- **Full run tokens:** {rc.input_tokens:,} input / {rc.output_tokens:,} output "
+            f"({rc.total_tokens:,} total)",
+            f"- **Estimated full run cost:** {_fmt_cost(rc.estimated_cost_usd)}",
+            f"- **Full run wall-clock time:** {_fmt_sec(rc.wall_time_ms)}",
+            f"- **Time share (sandbox vs model wait):** "
+            f"{rc.sandbox_time_share:.1%} sandbox ({_fmt_sec(rc.sandbox_latency_ms)}) vs "
+            f"{rc.llm_time_share:.1%} model ({_fmt_sec(rc.llm_latency_ms)})",
+            f"- **Cache hits / misses:** {rc.cache_hits} hits / {rc.cache_misses} misses",
+            "",
+            "### Per Model",
+            "",
+            "| Model | Input Tokens | Output Tokens | Est. Cost (USD) | Wall Time | "
+            "Sandbox Share | Model Share | Cache Hits/Misses |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    for model_name, ms in summary.models.items():
+        cl = ms.cost_latency
+        lines.append(
+            f"| `{model_name}` | {cl.input_tokens:,} | {cl.output_tokens:,} | "
+            f"{_fmt_cost(cl.estimated_cost_usd)} | {_fmt_sec(cl.wall_time_ms)} | "
+            f"{cl.sandbox_time_share:.1%} | {cl.llm_time_share:.1%} | "
+            f"{cl.cache_hits}/{cl.cache_misses} |"
+        )
+
+    if summary.per_task_cost_latency:
+        lines.extend(
+            [
+                "",
+                "### Per Task",
+                "",
+                "| Task | Input Tokens | Output Tokens | Est. Cost (USD) | Wall Time | "
+                "Sandbox Share | Model Share |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for task_id, cl in summary.per_task_cost_latency.items():
+            lines.append(
+                f"| `{task_id}` | {cl.input_tokens:,} | {cl.output_tokens:,} | "
+                f"{_fmt_cost(cl.estimated_cost_usd)} | {_fmt_sec(cl.wall_time_ms)} | "
+                f"{cl.sandbox_time_share:.1%} | {cl.llm_time_share:.1%} |"
+            )
+
     lines.extend(
         [
             "",
@@ -361,12 +518,14 @@ def run_benchmark(
                 ),
             )
 
+    t_run_start = time.monotonic()
     max_workers = max(1, jobs)
     if max_workers == 1 or len(work_items) <= 1:
         records = [_run_one(item) for item in work_items]
     else:
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
             records = list(pool.map(_run_one, work_items))
+    run_wall_ms = int((time.monotonic() - t_run_start) * 1000)
 
     raw_path = target_dir / "raw.jsonl"
     with raw_path.open("w", encoding="utf-8") as raw_file:
@@ -379,6 +538,7 @@ def run_benchmark(
         mode=resolved_mode,
         task_ids=[t.id for t in tasks],
         samples=samples,
+        run_wall_time_ms=run_wall_ms,
     )
     (target_dir / "summary.json").write_text(
         json.dumps(summary.model_dump(mode="json"), indent=2),
