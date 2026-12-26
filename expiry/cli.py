@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from expiry import __version__
 from expiry.ablate import ablate_main
 from expiry.bench import bench_main
+from expiry.fast import check_main
 from expiry.llm import DEFAULT_BENCH_JOBS
 from expiry.shrinker import replay_main
 
@@ -109,7 +110,51 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Run deterministic rule-only baseline with no LLM calls.",
     )
+    bench_parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="Cheap path: run baseline plus strictly one LLM call per sample (no repair).",
+    )
     bench_parser.set_defaults(func=bench_main)
+
+    check_parser = subparsers.add_parser(
+        "check",
+        help="Check a Python file with --no-llm baseline or --fast (+1 LLM call).",
+    )
+    check_parser.add_argument("file", help="Path to the Python file to check.")
+    check_parser.add_argument(
+        "--entrypoint",
+        default=None,
+        help="Function name to test (defaults to first top-level def).",
+    )
+    check_parser.add_argument(
+        "--no-llm",
+        action="store_true",
+        help="Run deterministic baseline only with zero LLM calls.",
+    )
+    check_parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="Run baseline plus at most one LLM call for the earliest failure.",
+    )
+    check_parser.add_argument(
+        "--mode",
+        choices=["live", "replay", "mock"],
+        default=None,
+        help="Override LLM_MODE env var.",
+    )
+    check_parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help="Disk LLM cache directory.",
+    )
+    check_parser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="Print structured JSON result to stdout.",
+    )
+    check_parser.set_defaults(func=check_main)
 
     replay_parser = subparsers.add_parser(
         "replay",

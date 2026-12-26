@@ -434,10 +434,17 @@ def run_benchmark(
     cache_dir: str | Path | None = None,
     sandbox_runner: DockerSandboxRunner | None = None,
     repair: bool = False,
+    fast: bool = False,
     jobs: int = DEFAULT_BENCH_JOBS,
     max_sandboxes: int | None = None,
 ) -> tuple[Path, BenchSummary]:
-    """Run benchmark across `models` x `tasks` x `samples` and write artifacts."""
+    """Run benchmark across `models` x `tasks` x `samples` and write artifacts.
+
+    When `fast=True`, runs the baseline plus strictly one LLM call per sample
+    (disabling multi-call repair passes).
+    """
+    if fast:
+        repair = False
     resolved_mode = get_llm_mode(mode)
     run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     target_dir = Path(out_dir) if out_dir is not None else DEFAULT_RESULTS_DIR / run_id
@@ -630,6 +637,7 @@ def bench_main(args: Any) -> int:
         out_dir=args.out_dir,
         cache_dir=args.cache_dir,
         repair=getattr(args, "repair", False),
+        fast=getattr(args, "fast", False),
         jobs=getattr(args, "jobs", DEFAULT_BENCH_JOBS),
         max_sandboxes=getattr(args, "max_sandboxes", None),
     )
