@@ -219,3 +219,24 @@ def test_empty_or_blocked_response_records_failed_generation_without_crashing(
     assert rec.failed_oracles == ["A"]
     assert rec.generation_error is not None
     assert "Empty or blocked" in rec.generation_error
+
+
+def test_replay_mode_cache_miss_raises_clear_error_and_never_calls_network(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    def fail_if_called(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("Network must never be called in replay mode")
+
+    monkeypatch.setattr(httpx, "post", fail_if_called)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    provider = OpenAICompatibleProvider(model="gemini-3.5-flash-lite")
+    cache = DiskLLMCache(cache_dir=tmp_path)
+
+    with pytest.raises(
+        LLMCacheMissError,
+        match="not in cache, run with LLM_MODE=live and your own key",
+    ):
+        provider.generate("uncached prompt", mode="replay", cache=cache)

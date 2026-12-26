@@ -125,7 +125,8 @@ class LLMProvider(ABC):
 
         if resolved_mode == "replay":
             raise LLMCacheMissError(
-                f"Cache miss in replay mode for {self.provider_name}:{self.model} (key={cache_key})"
+                f"{self.provider_name}:{self.model} (key={cache_key}) "
+                "not in cache, run with LLM_MODE=live and your own key"
             )
 
         if resolved_mode == "mock":
