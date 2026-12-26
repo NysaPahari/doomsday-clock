@@ -12,6 +12,17 @@
 | `gemini-helium` | 12/20 | 0/12 0.0% (0.0%–24.2%) | 8 (40.0%) INCOMPLETE | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
 | `gemini-3.5-flash-lite` | 20/20 | 1/20 5.0% (0.9%–23.6%) | 0 (0.0%) | 0 (0.0%) | 1 (5.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `2028-03-12T08:00:00+00:00` | 0/1 0.0% (0.0%–79.3%) |
 
+## Common-Tasks Comparison
+
+> **Note:** Models were not evaluated on the same tasks. Cross-model comparisons are only valid on the common subset of **12** task(s) completed by all models.
+
+- **Common tasks (12):** add_months, age_in_months, billing_cycle_end, calculate_age, countdown_to_event, days_until_deadline, duration_between_local_times, elapsed_working_days, indian_fiscal_year, is_business_day, iso_week_number, medicine_reminder_times
+
+| Model | Completed on Common Subset | Failure Rate on Common Subset (95% Wilson CI) |
+| --- | ---: | --- |
+| `gemini-helium` | 12/12 | 0/12 0.0% (0.0%–24.2%) |
+| `gemini-3.5-flash-lite` | 12/12 | 1/12 8.3% (1.5%–35.4%) |
+
 ## Cost & Latency
 
 - **Full run tokens:** 4,012 input / 4,074 output (8,086 total)

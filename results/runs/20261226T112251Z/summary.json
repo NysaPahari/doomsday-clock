@@ -191,6 +191,47 @@
       }
     }
   },
+  "common_tasks_comparison": {
+    "tasks_differ": true,
+    "common_tasks": [
+      "add_months",
+      "age_in_months",
+      "billing_cycle_end",
+      "calculate_age",
+      "countdown_to_event",
+      "days_until_deadline",
+      "duration_between_local_times",
+      "elapsed_working_days",
+      "indian_fiscal_year",
+      "is_business_day",
+      "iso_week_number",
+      "medicine_reminder_times"
+    ],
+    "per_model_completed_tasks": {
+      "gemini-helium": 12,
+      "gemini-3.5-flash-lite": 20
+    },
+    "per_model_failure_rate": {
+      "gemini-helium": {
+        "count": 0,
+        "total": 12,
+        "rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.2425
+        ]
+      },
+      "gemini-3.5-flash-lite": {
+        "count": 1,
+        "total": 12,
+        "rate": 0.0833,
+        "ci_95": [
+          0.0149,
+          0.3539
+        ]
+      }
+    }
+  },
   "per_task_cost_latency": {
     "add_months": {
       "input_tokens": 283,
