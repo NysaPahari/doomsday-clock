@@ -76,7 +76,7 @@ python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --
 python -m expiry judge
 ```
 - **Expected output:** `20/20` tasks evaluated for `gemini-3.5-flash-lite` (`1/20` failed, `5.0%`, 95% Wilson CI `0.9%–23.6%`, earliest failing date `2028-03-12T08:00:00+00:00`), matching the committed `results/runs/20261226T120913Z/summary.md`.
-- **Approximate time:** ~1–3 minutes (sandbox execution only; zero API wait).
+- **Approximate time:** ~3–8 minutes inside Docker with `--jobs 1` (faster with `--jobs 2` or `--jobs 4`; sandbox execution only, zero API wait).
 
 ---
 
