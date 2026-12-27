@@ -30,6 +30,20 @@ cases:
     args: [4]
     frozen_time: "2027-12-31T23:30:00+00:00"
     tz: UTC
+  - name: ist_2000_utc_rollover
+    args: [3]
+    frozen_time: "2028-03-01T20:00:00+00:00"
+    tz: Asia/Kolkata
+  - name: ist_2330_utc_rollover
+    args: [3]
+    frozen_time: "2028-03-01T23:30:00+00:00"
+    tz: Asia/Kolkata
+  - name: kiritimati_2000_utc_rollover
+    args: [3]
+    frozen_time: "2028-03-01T20:00:00+00:00"
+    tz: Pacific/Kiritimati
 invariants:
   - valid_iso_date
-  - after_frozen_date
+  - name: after_frozen_date
+    params:
+      tz: UTC

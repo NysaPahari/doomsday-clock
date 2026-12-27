@@ -19,9 +19,29 @@ naive_solution: |
       d = dt.date.fromisoformat(date_iso)
       return (d.month // 3) + 1
 cases:
+  - name: q1_start_jan_1
+    args: ["2027-01-01"]
+    frozen_time: "2027-01-01T12:00:00+00:00"
+    tz: UTC
+  - name: q1_end_mar_31
+    args: ["2027-03-31"]
+    frozen_time: "2027-03-31T12:00:00+00:00"
+    tz: UTC
+  - name: q2_start_apr_1
+    args: ["2027-04-01"]
+    frozen_time: "2027-04-01T12:00:00+00:00"
+    tz: UTC
   - name: mid_year_q2_end
     args: ["2027-06-30"]
     frozen_time: "2027-06-30T20:00:00+00:00"
+    tz: UTC
+  - name: q3_start_jul_1
+    args: ["2027-07-01"]
+    frozen_time: "2027-07-01T12:00:00+00:00"
+    tz: UTC
+  - name: q4_start_oct_1
+    args: ["2027-10-01"]
+    frozen_time: "2027-10-01T12:00:00+00:00"
     tz: UTC
   - name: year_end_q4
     args: ["2027-12-31"]

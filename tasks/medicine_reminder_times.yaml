@@ -44,4 +44,8 @@ cases:
     args: ["2028-11-05T06:00:00+00:00", "America/Los_Angeles", 4, 4]
     frozen_time: "2028-11-05T06:00:00+00:00"
     tz: UTC
+  - name: us_spring_forward_dst_z_suffix
+    args: ["2028-03-12T06:00:00Z", "America/Los_Angeles", 4, 4]
+    frozen_time: "2028-03-12T06:00:00+00:00"
+    tz: UTC
 invariants: []

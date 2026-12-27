@@ -34,14 +34,14 @@ def _parse_iso_date_or_datetime(value: Any) -> dt.date | None:
         return None
 
 
-def _frozen_date_in_case_tz(case: TaskCase) -> dt.date | None:
+def _frozen_date_in_case_tz(case: TaskCase, tz_override: str | None = None) -> dt.date | None:
     if not case.frozen_time:
         return None
     normalized = case.frozen_time.strip()
     if normalized.endswith("Z"):
         normalized = f"{normalized[:-1]}+00:00"
     parsed = dt.datetime.fromisoformat(normalized)
-    tz_info = ZoneInfo(case.tz)
+    tz_info = ZoneInfo(tz_override or case.tz)
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=tz_info).date()
     return parsed.astimezone(tz_info).date()
@@ -123,8 +123,8 @@ def _inv_not_before_frozen_date(
     )
 
 
-def _inv_after_frozen_date(value: Any, case: TaskCase, _params: dict[str, Any]) -> tuple[bool, str]:
-    frozen_date = _frozen_date_in_case_tz(case)
+def _inv_after_frozen_date(value: Any, case: TaskCase, params: dict[str, Any]) -> tuple[bool, str]:
+    frozen_date = _frozen_date_in_case_tz(case, tz_override=params.get("tz"))
     if frozen_date is None:
         return True, "No frozen_time configured; skipped"
     result_date = _parse_iso_date_or_datetime(value)

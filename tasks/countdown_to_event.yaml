@@ -39,6 +39,10 @@ cases:
     args: ["2038-01-19T03:14:07+00:00"]
     frozen_time: "2038-01-19T00:00:00+00:00"
     tz: UTC
+  - name: leap_day_z_suffix
+    args: ["2028-03-01T00:00:00Z"]
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
 invariants:
   - name: has_keys
     params:
