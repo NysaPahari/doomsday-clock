@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "ed200526f8eae2195be5fd6f06ebbf1e31d4768a3c1c074259f0183d5e5c950b",
+  "cached": false,
+  "content": "from datetime import UTC, datetime, timedelta\n\n\ndef trial_expires_at(days: int) -> str:\n    return (datetime.now(UTC) + timedelta(days=days)).isoformat()",
+  "finish_reason": "stop",
+  "input_tokens": 146,
+  "latency_ms": 88077,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 43,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 43,
+    "prompt_tokens": 146,
+    "total_tokens": 323
+  }
+}

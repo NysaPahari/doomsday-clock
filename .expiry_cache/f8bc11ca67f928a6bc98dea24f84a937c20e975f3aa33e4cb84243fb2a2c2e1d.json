@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "f8bc11ca67f928a6bc98dea24f84a937c20e975f3aa33e4cb84243fb2a2c2e1d",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime, timedelta, timezone\n\n\ndef next_weekday(target_weekday: int) -> str:\n    if not 0 <= target_weekday <= 6:\n        raise ValueError(\"target_weekday must be between 0 (Monday) and 6 (Sunday)\")\n    today = datetime.now(timezone.utc).date()\n    days_ahead = (target_weekday - today.weekday()) % 7 or 7\n    return (today + timedelta(days=days_ahead)).isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 147,
+  "latency_ms": 91140,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 117,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 117,
+    "prompt_tokens": 147,
+    "total_tokens": 1019
+  }
+}

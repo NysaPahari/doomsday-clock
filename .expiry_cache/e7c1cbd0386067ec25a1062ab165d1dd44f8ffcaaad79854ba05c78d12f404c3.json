@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "e7c1cbd0386067ec25a1062ab165d1dd44f8ffcaaad79854ba05c78d12f404c3",
+  "cached": false,
+  "content": "```python\nimport calendar\nfrom datetime import date, datetime, timezone\n\n\ndef next_renewal_date(anchor_day: int) -> str:\n    if isinstance(anchor_day, bool) or not isinstance(anchor_day, int) or not 1 <= anchor_day <= 31:\n        raise ValueError(\"anchor_day must be an integer between 1 and 31\")\n\n    today = datetime.now(timezone.utc).date()\n    year, month = today.year, today.month\n\n    candidate = date(year, month, min(anchor_day, calendar.monthrange(year, month)[1]))\n    if candidate > today:\n        return candidate.isoformat()\n\n    if month == 12:\n        year += 1\n        month = 1\n    else:\n        month += 1\n\n    return date(year, month, min(anchor_day, calendar.monthrange(year, month)[1])).isoformat()\n```",
+  "finish_reason": "stop",
+  "input_tokens": 160,
+  "latency_ms": 329359,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 216,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 216,
+    "prompt_tokens": 160,
+    "total_tokens": 795
+  }
+}

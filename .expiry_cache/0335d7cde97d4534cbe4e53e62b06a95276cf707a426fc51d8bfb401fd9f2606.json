@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "0335d7cde97d4534cbe4e53e62b06a95276cf707a426fc51d8bfb401fd9f2606",
+  "cached": false,
+  "content": "```python\nfrom datetime import datetime\n\n\ndef quarter_of_year(date_iso: str) -> int:\n    month = datetime.fromisoformat(date_iso).month\n    return (month - 1) // 3 + 1\n```",
+  "finish_reason": "stop",
+  "input_tokens": 129,
+  "latency_ms": 168484,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 56,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 56,
+    "prompt_tokens": 129,
+    "total_tokens": 537
+  }
+}

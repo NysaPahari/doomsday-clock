@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "8d411bb886b69c23291f65919883c288fa5f195094b2fd30ff09bfafdc0860af",
+  "cached": false,
+  "content": "from datetime import datetime, timedelta, timezone\n\n\ndef session_expiry(ttl_minutes: int) -> str:\n    return (datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes)).isoformat()",
+  "finish_reason": "stop",
+  "input_tokens": 138,
+  "latency_ms": 37516,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 47,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 47,
+    "prompt_tokens": 138,
+    "total_tokens": 283
+  }
+}
