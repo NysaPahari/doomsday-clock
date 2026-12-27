@@ -377,28 +377,35 @@ def run_mutation_testing(
         for mutant in generate_mutants(task, max_per_task=max_per_task):
             work_items.append((task, mutant))
 
-    def _eval_one(item: tuple[TaskSpec, Mutant]) -> MutantResult:
-        task, mutant = item
+    def _eval_one(item: tuple[int, TaskSpec, Mutant]) -> MutantResult:
+        idx, task, mutant = item
         report = run_oracles(task, mutant.code, runner=sandbox)
         killed_oracles = sorted(
             {f.oracle for f in report.findings if not f.is_warning and not f.passed}
+        )
+        killed = not report.passed
+        status_str = f"KILLED({','.join(killed_oracles)})" if killed else "SURVIVED"
+        print(
+            f"[{idx}/{len(work_items)}] {mutant.mutant_id} ({mutant.operator}) -> {status_str}",
+            flush=True,
         )
         return MutantResult(
             mutant_id=mutant.mutant_id,
             task_id=task.id,
             operator=mutant.operator,
             description=mutant.description,
-            killed=not report.passed,
+            killed=killed,
             killed_by=killed_oracles,
             diff=mutant.diff,
         )
 
+    indexed_items = [(i + 1, t, m) for i, (t, m) in enumerate(work_items)]
     max_workers = max(1, jobs)
-    if max_workers == 1 or len(work_items) <= 1:
-        results = [_eval_one(item) for item in work_items]
+    if max_workers == 1 or len(indexed_items) <= 1:
+        results = [_eval_one(item) for item in indexed_items]
     else:
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            results = list(pool.map(_eval_one, work_items))
+            results = list(pool.map(_eval_one, indexed_items))
 
     by_task: dict[str, list[MutantResult]] = {t.id: [] for t in tasks}
     for res in results:

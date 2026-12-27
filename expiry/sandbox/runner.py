@@ -32,7 +32,7 @@ class SandboxUnavailableError(RuntimeError):
     """Raised when Docker is unavailable and unsafe subprocess execution is not enabled."""
 
 
-def docker_available(timeout_seconds: float = 5.0) -> bool:
+def docker_available(timeout_seconds: float = 15.0) -> bool:
     """Return True if the Docker CLI is installed and the daemon responds."""
     if shutil.which("docker") is None:
         return False
