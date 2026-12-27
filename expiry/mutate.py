@@ -145,6 +145,35 @@ def generate_mutants(
             seen_codes.add(code)
             candidates.append((operator, description, code))
 
+    # 0. Drop ALL .astimezone(...) conversions in the function at once
+    #    (recreates real-world DST bugs where both endpoints keep the same ZoneInfo).
+    class _DropAllAstimezone(ast.NodeTransformer):
+        def __init__(self) -> None:
+            self.count = 0
+
+        def visit_Call(self, node: ast.Call) -> ast.AST:
+            self.generic_visit(node)
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "astimezone":
+                self.count += 1
+                return node.func.value
+            return node
+
+    drop_all_tree = copy.deepcopy(tree)
+    dropper = _DropAllAstimezone()
+    drop_all_tree = dropper.visit(drop_all_tree)
+    if dropper.count >= 2:
+        ast.fix_missing_locations(drop_all_tree)
+        try:
+            drop_all_code = ast.unparse(drop_all_tree)
+            ast.parse(drop_all_code)
+            _add(
+                "drop_all_tz_conversions",
+                f"Drop all {dropper.count} .astimezone(...) conversions in function",
+                drop_all_code,
+            )
+        except Exception:
+            pass
+
     for path, node in nodes:
         # 1. Change numeric constants by +1 (skip booleans)
         if (

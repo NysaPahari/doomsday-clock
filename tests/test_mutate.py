@@ -43,3 +43,11 @@ def test_run_mutation_testing_writes_summary_and_survivors(
 
     surv_md = (out_dir / "survivors.md").read_text(encoding="utf-8")
     assert "My Classification" in surv_md
+
+
+def test_drop_all_tz_conversions_recreates_dst_bug() -> None:
+    task = get_task("duration_between_local_times")
+    mutants = generate_mutants(task)
+    drop_all = [m for m in mutants if m.operator == "drop_all_tz_conversions"]
+    assert len(drop_all) == 1
+    assert ".astimezone(" not in drop_all[0].code
