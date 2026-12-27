@@ -1,0 +1,563 @@
+{
+  "run_id": "20261227T114327Z",
+  "tasks_dir": "tasks",
+  "total_generated": 55,
+  "total_killed": 42,
+  "total_survived": 13,
+  "overall_kill_rate": {
+    "count": 42,
+    "total": 55,
+    "rate": 0.7636,
+    "ci_95": [
+      0.6365,
+      0.8563
+    ]
+  },
+  "killed_by_oracle": {
+    "A": 7,
+    "B": 32,
+    "C": 17,
+    "D": 22
+  },
+  "per_task": [
+    {
+      "task_id": "add_months",
+      "generated": 3,
+      "killed": 3,
+      "survived": 0,
+      "kill_rate": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci_95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 3,
+        "C": 3,
+        "D": 0
+      }
+    },
+    {
+      "task_id": "age_in_months",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 2
+      }
+    },
+    {
+      "task_id": "billing_cycle_end",
+      "generated": 3,
+      "killed": 3,
+      "survived": 0,
+      "kill_rate": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci_95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 3,
+        "C": 0,
+        "D": 0
+      }
+    },
+    {
+      "task_id": "calculate_age",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 2
+      }
+    },
+    {
+      "task_id": "countdown_to_event",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 2,
+        "B": 2,
+        "C": 2,
+        "D": 2
+      }
+    },
+    {
+      "task_id": "days_until_deadline",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 2
+      }
+    },
+    {
+      "task_id": "duration_between_local_times",
+      "generated": 3,
+      "killed": 1,
+      "survived": 2,
+      "kill_rate": {
+        "count": 1,
+        "total": 3,
+        "rate": 0.3333,
+        "ci_95": [
+          0.0615,
+          0.7923
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 1,
+        "C": 0,
+        "D": 0
+      }
+    },
+    {
+      "task_id": "elapsed_working_days",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 2
+      }
+    },
+    {
+      "task_id": "indian_fiscal_year",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 2,
+        "C": 0,
+        "D": 1
+      }
+    },
+    {
+      "task_id": "is_business_day",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 1,
+        "C": 0,
+        "D": 1
+      }
+    },
+    {
+      "task_id": "iso_week_number",
+      "generated": 0,
+      "killed": 0,
+      "survived": 0,
+      "kill_rate": {
+        "count": 0,
+        "total": 0,
+        "rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0
+      }
+    },
+    {
+      "task_id": "last_day_of_month",
+      "generated": 2,
+      "killed": 2,
+      "survived": 0,
+      "kill_rate": {
+        "count": 2,
+        "total": 2,
+        "rate": 1.0,
+        "ci_95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 1,
+        "B": 2,
+        "C": 1,
+        "D": 1
+      }
+    },
+    {
+      "task_id": "medicine_reminder_times",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 1,
+        "B": 2,
+        "C": 0,
+        "D": 1
+      }
+    },
+    {
+      "task_id": "midnight_rollover_ist",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 2,
+        "C": 0,
+        "D": 0
+      }
+    },
+    {
+      "task_id": "next_weekday",
+      "generated": 3,
+      "killed": 2,
+      "survived": 1,
+      "kill_rate": {
+        "count": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "ci_95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 2,
+        "C": 0,
+        "D": 2
+      }
+    },
+    {
+      "task_id": "quarter_of_year",
+      "generated": 3,
+      "killed": 3,
+      "survived": 0,
+      "kill_rate": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci_95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 3,
+        "C": 3,
+        "D": 0
+      }
+    },
+    {
+      "task_id": "session_expiry",
+      "generated": 3,
+      "killed": 3,
+      "survived": 0,
+      "kill_rate": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci_95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 3,
+        "C": 2,
+        "D": 1
+      }
+    },
+    {
+      "task_id": "subscription_renewal",
+      "generated": 3,
+      "killed": 3,
+      "survived": 0,
+      "kill_rate": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci_95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      }
+    },
+    {
+      "task_id": "trial_expiry",
+      "generated": 3,
+      "killed": 3,
+      "survived": 0,
+      "kill_rate": {
+        "count": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci_95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 3,
+        "C": 3,
+        "D": 1
+      }
+    },
+    {
+      "task_id": "unix_timestamp_2038",
+      "generated": 2,
+      "killed": 1,
+      "survived": 1,
+      "kill_rate": {
+        "count": 1,
+        "total": 2,
+        "rate": 0.5,
+        "ci_95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "killed_by_oracle": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 1
+      }
+    }
+  ],
+  "survivors": [
+    {
+      "mutant_id": "age_in_months_m03",
+      "task_id": "age_in_months",
+      "operator": "utcnow_or_local_date",
+      "description": "Replace datetime.now(tz) with utcnow()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- age_in_months/reference.py\n+++ age_in_months/age_in_months_m03.py\n@@ -2,7 +2,7 @@\n \n def age_in_months(birthdate_iso: str) -> int:\n     born = dt.date.fromisoformat(birthdate_iso)\n-    today = dt.datetime.now(dt.timezone.utc).date()\n+    today = dt.datetime.utcnow().date()\n     months = (today.year - born.year) * 12 + (today.month - born.month)\n     if today.day < born.day:\n         months -= 1\n"
+    },
+    {
+      "mutant_id": "calculate_age_m03",
+      "task_id": "calculate_age",
+      "operator": "utcnow_or_local_date",
+      "description": "Replace datetime.now(tz) with utcnow()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- calculate_age/reference.py\n+++ calculate_age/calculate_age_m03.py\n@@ -2,6 +2,6 @@\n \n def calculate_age(birthdate_iso: str) -> int:\n     born = dt.date.fromisoformat(birthdate_iso)\n-    today = dt.datetime.now(dt.timezone.utc).date()\n+    today = dt.datetime.utcnow().date()\n     before_birthday = (today.month, today.day) < (born.month, born.day)\n     return max(0, today.year - born.year - int(before_birthday))"
+    },
+    {
+      "mutant_id": "countdown_to_event_m02",
+      "task_id": "countdown_to_event",
+      "operator": "naive_datetime",
+      "description": "Drop .astimezone(...) conversion",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- countdown_to_event/reference.py\n+++ countdown_to_event/countdown_to_event_m02.py\n@@ -2,7 +2,7 @@\n \n def countdown_to_event(event_utc_iso: str) -> dict:\n     normalized = f'{event_utc_iso[:-1]}+00:00' if event_utc_iso.endswith('Z') else event_utc_iso\n-    event = dt.datetime.fromisoformat(normalized).astimezone(dt.timezone.utc)\n+    event = dt.datetime.fromisoformat(normalized)\n     now = dt.datetime.now(dt.timezone.utc)\n     total_seconds = max(0, int((event - now).total_seconds()))\n     days, rem = divmod(total_seconds, 86400)\n"
+    },
+    {
+      "mutant_id": "days_until_deadline_m03",
+      "task_id": "days_until_deadline",
+      "operator": "utcnow_or_local_date",
+      "description": "Replace datetime.now(tz) with utcnow()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- days_until_deadline/reference.py\n+++ days_until_deadline/days_until_deadline_m03.py\n@@ -1,6 +1,6 @@\n import datetime as dt\n \n def days_until_deadline(deadline_iso: str) -> int:\n-    today = dt.datetime.now(dt.timezone.utc).date()\n+    today = dt.datetime.utcnow().date()\n     deadline = dt.date.fromisoformat(deadline_iso)\n     return max(0, (deadline - today).days)"
+    },
+    {
+      "mutant_id": "duration_between_local_times_m02",
+      "task_id": "duration_between_local_times",
+      "operator": "naive_datetime",
+      "description": "Drop .astimezone(...) conversion",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- duration_between_local_times/reference.py\n+++ duration_between_local_times/duration_between_local_times_m02.py\n@@ -3,6 +3,6 @@\n \n def duration_between_local_times(start_local_iso: str, end_local_iso: str, tz_name: str) -> int:\n     tz = ZoneInfo(tz_name)\n-    start_utc = dt.datetime.fromisoformat(start_local_iso).replace(tzinfo=tz).astimezone(dt.timezone.utc)\n+    start_utc = dt.datetime.fromisoformat(start_local_iso).replace(tzinfo=tz)\n     end_utc = dt.datetime.fromisoformat(end_local_iso).replace(tzinfo=tz).astimezone(dt.timezone.utc)\n     return int((end_utc - start_utc).total_seconds())"
+    },
+    {
+      "mutant_id": "duration_between_local_times_m03",
+      "task_id": "duration_between_local_times",
+      "operator": "naive_datetime",
+      "description": "Drop .astimezone(...) conversion",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- duration_between_local_times/reference.py\n+++ duration_between_local_times/duration_between_local_times_m03.py\n@@ -4,5 +4,5 @@\n def duration_between_local_times(start_local_iso: str, end_local_iso: str, tz_name: str) -> int:\n     tz = ZoneInfo(tz_name)\n     start_utc = dt.datetime.fromisoformat(start_local_iso).replace(tzinfo=tz).astimezone(dt.timezone.utc)\n-    end_utc = dt.datetime.fromisoformat(end_local_iso).replace(tzinfo=tz).astimezone(dt.timezone.utc)\n+    end_utc = dt.datetime.fromisoformat(end_local_iso).replace(tzinfo=tz)\n     return int((end_utc - start_utc).total_seconds())"
+    },
+    {
+      "mutant_id": "elapsed_working_days_m03",
+      "task_id": "elapsed_working_days",
+      "operator": "utcnow_or_local_date",
+      "description": "Replace datetime.now(tz) with utcnow()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- elapsed_working_days/reference.py\n+++ elapsed_working_days/elapsed_working_days_m03.py\n@@ -2,7 +2,7 @@\n \n def elapsed_working_days(start_iso: str) -> int:\n     start = dt.date.fromisoformat(start_iso)\n-    today = dt.datetime.now(dt.timezone.utc).date()\n+    today = dt.datetime.utcnow().date()\n     if today <= start:\n         return 0\n     total_days = (today - start).days\n"
+    },
+    {
+      "mutant_id": "indian_fiscal_year_m03",
+      "task_id": "indian_fiscal_year",
+      "operator": "naive_datetime",
+      "description": "Drop tz from datetime.now(tz) -> naive now()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- indian_fiscal_year/reference.py\n+++ indian_fiscal_year/indian_fiscal_year_m03.py\n@@ -2,6 +2,6 @@\n from zoneinfo import ZoneInfo\n \n def indian_fiscal_year() -> str:\n-    today_ist = dt.datetime.now(dt.timezone.utc).astimezone(ZoneInfo('Asia/Kolkata')).date()\n+    today_ist = dt.datetime.now().astimezone(ZoneInfo('Asia/Kolkata')).date()\n     start_year = today_ist.year if today_ist.month >= 4 else today_ist.year - 1\n     return f'FY{start_year}-{str(start_year + 1)[-2:]}'"
+    },
+    {
+      "mutant_id": "is_business_day_m02",
+      "task_id": "is_business_day",
+      "operator": "utcnow_or_local_date",
+      "description": "Replace datetime.now(tz) with utcnow()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- is_business_day/reference.py\n+++ is_business_day/is_business_day_m02.py\n@@ -1,4 +1,4 @@\n import datetime as dt\n \n def is_business_day() -> bool:\n-    return dt.datetime.now(dt.timezone.utc).weekday() < 5+    return dt.datetime.utcnow().weekday() < 5"
+    },
+    {
+      "mutant_id": "medicine_reminder_times_m03",
+      "task_id": "medicine_reminder_times",
+      "operator": "naive_datetime",
+      "description": "Drop .astimezone(...) conversion",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- medicine_reminder_times/reference.py\n+++ medicine_reminder_times/medicine_reminder_times_m03.py\n@@ -3,6 +3,6 @@\n \n def medicine_reminder_times(start_utc_iso: str, tz_name: str, doses: int, every_hours: int) -> list[str]:\n     normalized = f'{start_utc_iso[:-1]}+00:00' if start_utc_iso.endswith('Z') else start_utc_iso\n-    start_utc = dt.datetime.fromisoformat(normalized).astimezone(dt.timezone.utc)\n+    start_utc = dt.datetime.fromisoformat(normalized)\n     tz = ZoneInfo(tz_name)\n     return [(start_utc + dt.timedelta(hours=every_hours * i)).astimezone(tz).isoformat() for i in range(doses)]"
+    },
+    {
+      "mutant_id": "midnight_rollover_ist_m03",
+      "task_id": "midnight_rollover_ist",
+      "operator": "naive_datetime",
+      "description": "Drop tz from datetime.now(tz) -> naive now()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- midnight_rollover_ist/reference.py\n+++ midnight_rollover_ist/midnight_rollover_ist_m03.py\n@@ -3,7 +3,7 @@\n \n def next_ist_midnight_utc() -> str:\n     ist = ZoneInfo('Asia/Kolkata')\n-    now_ist = dt.datetime.now(dt.timezone.utc).astimezone(ist)\n+    now_ist = dt.datetime.now().astimezone(ist)\n     next_day = now_ist.date() + dt.timedelta(days=1)\n     midnight_ist = dt.datetime.combine(next_day, dt.time.min, tzinfo=ist)\n     return midnight_ist.astimezone(dt.timezone.utc).isoformat()"
+    },
+    {
+      "mutant_id": "next_weekday_m03",
+      "task_id": "next_weekday",
+      "operator": "utcnow_or_local_date",
+      "description": "Replace datetime.now(tz) with utcnow()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- next_weekday/reference.py\n+++ next_weekday/next_weekday_m03.py\n@@ -1,6 +1,6 @@\n import datetime as dt\n \n def next_weekday(target_weekday: int) -> str:\n-    today = dt.datetime.now(dt.timezone.utc).date()\n+    today = dt.datetime.utcnow().date()\n     delta = (target_weekday - today.weekday()) % 7 or 7\n     return (today + dt.timedelta(days=delta)).isoformat()"
+    },
+    {
+      "mutant_id": "unix_timestamp_2038_m01",
+      "task_id": "unix_timestamp_2038",
+      "operator": "naive_datetime",
+      "description": "Drop tz from datetime.now(tz) -> naive now()",
+      "killed": false,
+      "killed_by": [],
+      "diff": "--- unix_timestamp_2038/reference.py\n+++ unix_timestamp_2038/unix_timestamp_2038_m01.py\n@@ -1,4 +1,4 @@\n import datetime as dt\n \n def unix_timestamp_2038() -> int:\n-    return int(dt.datetime.now(dt.timezone.utc).timestamp())+    return int(dt.datetime.now().timestamp())"
+    }
+  ]
+}
