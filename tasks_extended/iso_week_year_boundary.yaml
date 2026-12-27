@@ -1,0 +1,31 @@
+id: iso_week_year_boundary
+title: ISO Week-Year Label at Year Boundaries
+prompt: >
+  Write `iso_week_year_label(date_iso: str) -> str` returning the ISO-8601 week
+  label formatted as `YYYY-Www` (e.g. `2027-W01`) using the ISO week-year, NOT
+  the Gregorian calendar year.
+entrypoint: iso_week_year_label
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+
+  def iso_week_year_label(date_iso: str) -> str:
+      iso_year, iso_week, _ = dt.date.fromisoformat(date_iso).isocalendar()
+      return f"{iso_year}-W{iso_week:02d}"
+naive_solution: |
+  import datetime as dt
+
+  def iso_week_year_label(date_iso: str) -> str:
+      d = dt.date.fromisoformat(date_iso)
+      return f"{d.year}-W{d.isocalendar().week:02d}"
+cases:
+  - name: dec_31_belongs_to_next_iso_year
+    args: ["2029-12-31"]
+    frozen_time: "2029-12-31T23:30:00+00:00"
+    tz: UTC
+  - name: jan_1_belongs_to_prev_iso_year
+    args: ["2027-01-01"]
+    frozen_time: "2027-01-01T00:30:00+00:00"
+    tz: UTC
+invariants: []

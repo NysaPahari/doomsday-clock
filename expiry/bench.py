@@ -115,6 +115,7 @@ class BenchSummary(BaseModel):
 
     run_id: str
     mode: LLMMode
+    suite: str = "core"
     model_ids: list[str] = Field(default_factory=list)
     tasks: list[str]
     samples: int
@@ -196,6 +197,7 @@ def aggregate_records(
     mode: LLMMode,
     task_ids: list[str],
     samples: int,
+    suite: str = "core",
     price_table: PriceTable | None = None,
     run_wall_time_ms: int | None = None,
     jobs: int = 1,
@@ -334,6 +336,7 @@ def aggregate_records(
     return BenchSummary(
         run_id=run_id,
         mode=mode,
+        suite=suite,
         model_ids=list(summaries.keys()),
         tasks=task_ids,
         samples=samples,
@@ -355,6 +358,7 @@ def render_summary_markdown(summary: BenchSummary) -> str:
         f"# Expiry Date Benchmark Summary (`{summary.run_id}`)",
         "",
         f"- **Mode:** `{summary.mode}`",
+        f"- **Suite:** `{summary.suite}`",
         f"- **Models:** {model_list}",
         f"- **Tasks ({len(summary.tasks)}):** {', '.join(summary.tasks)}",
         f"- **Samples per task:** {summary.samples}",
@@ -559,6 +563,7 @@ def run_benchmark(
     fast: bool = False,
     jobs: int = DEFAULT_BENCH_JOBS,
     max_sandboxes: int | None = None,
+    suite: str = "core",
 ) -> tuple[Path, BenchSummary]:
     """Run benchmark across `models` x `tasks` x `samples` and write artifacts.
 
@@ -699,6 +704,7 @@ def run_benchmark(
         mode=resolved_mode,
         task_ids=[t.id for t in tasks],
         samples=samples,
+        suite=suite,
         run_wall_time_ms=run_wall_ms,
         jobs=max_workers,
         max_sandboxes=sandbox.max_concurrent_sandboxes,
@@ -752,6 +758,8 @@ def bench_main(args: Any) -> int:
     tasks = resolve_tasks(args.tasks, smoke=args.smoke, tasks_dir=args.tasks_dir)
     samples = 1 if args.smoke else args.samples
     models = parse_models_arg(args.models)
+    tasks_dir_name = Path(args.tasks_dir).name.lower()
+    suite = "extended" if "extended" in tasks_dir_name else "core"
     out_dir, summary = run_benchmark(
         models=models,
         samples=samples,
@@ -763,6 +771,7 @@ def bench_main(args: Any) -> int:
         fast=getattr(args, "fast", False),
         jobs=getattr(args, "jobs", DEFAULT_BENCH_JOBS),
         max_sandboxes=getattr(args, "max_sandboxes", None),
+        suite=suite,
     )
     print(f"Benchmark complete: {out_dir}")
     for model_name, ms in summary.models.items():

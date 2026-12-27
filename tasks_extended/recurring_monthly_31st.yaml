@@ -1,0 +1,40 @@
+id: recurring_monthly_31st
+title: Recurring Monthly Reminder Anchored on the 31st
+prompt: >
+  Write `recurring_monthly_31st(start_iso: str, count: int) -> list[str]` that
+  returns `count` consecutive monthly reminder ISO dates (`YYYY-MM-DD`) anchored
+  on day 31, starting from the month of `start_iso` and clamping to the last
+  valid day of shorter months (e.g., Feb 28/29, Apr 30).
+entrypoint: recurring_monthly_31st
+tz_invariant: true
+expected_type: list
+reference_solution: |
+  import calendar
+  import datetime as dt
+
+  def recurring_monthly_31st(start_iso: str, count: int) -> list[str]:
+      start = dt.date.fromisoformat(start_iso)
+      out: list[str] = []
+      for i in range(count):
+          total = (start.year * 12 + (start.month - 1)) + i
+          year, m0 = divmod(total, 12)
+          month = m0 + 1
+          last_day = calendar.monthrange(year, month)[1]
+          out.append(dt.date(year, month, min(31, last_day)).isoformat())
+      return out
+naive_solution: |
+  import datetime as dt
+
+  def recurring_monthly_31st(start_iso: str, count: int) -> list[str]:
+      start = dt.date.fromisoformat(start_iso)
+      return [(start + dt.timedelta(days=30 * i)).isoformat() for i in range(count)]
+cases:
+  - name: jan_to_apr_leap_year
+    args: ["2028-01-31", 4]
+    frozen_time: "2028-01-31T12:00:00+00:00"
+    tz: UTC
+  - name: non_leap_century_feb
+    args: ["2100-01-31", 3]
+    frozen_time: "2100-02-28T12:00:00+00:00"
+    tz: UTC
+invariants: []

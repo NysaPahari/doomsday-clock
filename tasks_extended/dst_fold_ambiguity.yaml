@@ -1,0 +1,38 @@
+id: dst_fold_ambiguity
+title: Disambiguate Repeated Local Time on DST Fall-Back
+prompt: >
+  Write `ambiguous_local_to_utc(local_iso: str, tz_name: str, fold: int) -> str`
+  that interprets a naive local ISO timestamp (`YYYY-MM-DDTHH:MM:SS`) in
+  `tz_name` using the given `fold` (`0` for the first/earlier occurrence, `1`
+  for the second/later occurrence during DST fall-back) and returns the
+  corresponding UTC ISO-8601 timestamp (`+00:00`).
+entrypoint: ambiguous_local_to_utc
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def ambiguous_local_to_utc(local_iso: str, tz_name: str, fold: int) -> str:
+      naive = dt.datetime.fromisoformat(local_iso)
+      aware = naive.replace(tzinfo=ZoneInfo(tz_name), fold=fold)
+      return aware.astimezone(dt.timezone.utc).isoformat()
+naive_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def ambiguous_local_to_utc(local_iso: str, tz_name: str, fold: int) -> str:
+      naive = dt.datetime.fromisoformat(local_iso)
+      aware = naive.replace(tzinfo=ZoneInfo(tz_name))
+      return aware.astimezone(dt.timezone.utc).isoformat()
+cases:
+  - name: us_fall_back_second_occurrence
+    args: ["2028-11-05T01:30:00", "America/Los_Angeles", 1]
+    frozen_time: "2028-11-05T08:30:00+00:00"
+    tz: UTC
+  - name: us_fall_back_first_occurrence
+    args: ["2028-11-05T01:30:00", "America/Los_Angeles", 0]
+    frozen_time: "2028-11-05T08:30:00+00:00"
+    tz: UTC
+invariants:
+  - tz_aware_iso_datetime

@@ -13,8 +13,10 @@
     section.className = "run-card";
     section.setAttribute("aria-label", `Benchmark run ${run.run_id}`);
 
+    const suite = run.suite || "core";
+    const suiteLabel = suite === "extended" ? "Extended suite (separate)" : "Core 20-task benchmark";
     const heading = document.createElement("h3");
-    heading.textContent = `Run ${run.run_id} (${run.mode} mode · ${(run.tasks || []).length} tasks · ${run.samples} sample(s))`;
+    heading.textContent = `Run ${run.run_id} [${suiteLabel}] (${run.mode} mode · ${(run.tasks || []).length} tasks · ${run.samples} sample(s))`;
     section.appendChild(heading);
 
     const hasIncomplete =

@@ -9,6 +9,7 @@ import yaml
 from expiry.tasks.schema import TaskSpec
 
 DEFAULT_TASKS_DIR = Path("tasks")
+EXTENDED_TASKS_DIR = Path("tasks_extended")
 
 
 def load_task(path: str | Path) -> TaskSpec:

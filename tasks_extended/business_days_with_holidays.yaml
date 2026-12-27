@@ -1,0 +1,56 @@
+id: business_days_with_holidays
+title: Business Days Excluding Weekends and Holidays
+prompt: >
+  Write `business_days_with_holidays(start_iso: str, end_iso: str, holidays: list[str]) -> int`
+  returning the number of weekdays (Mon–Fri) strictly after `start_iso` and up
+  to and including `end_iso`, excluding any ISO date in `holidays`. Return 0 if
+  `end_iso <= start_iso`.
+entrypoint: business_days_with_holidays
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def business_days_with_holidays(
+      start_iso: str, end_iso: str, holidays: list[str]
+  ) -> int:
+      start = dt.date.fromisoformat(start_iso)
+      end = dt.date.fromisoformat(end_iso)
+      if end <= start:
+          return 0
+      hol_set = {dt.date.fromisoformat(h) for h in holidays}
+      cur = start + dt.timedelta(days=1)
+      count = 0
+      while cur <= end:
+          if cur.weekday() < 5 and cur not in hol_set:
+              count += 1
+          cur += dt.timedelta(days=1)
+      return count
+naive_solution: |
+  import datetime as dt
+
+  def business_days_with_holidays(
+      start_iso: str, end_iso: str, holidays: list[str]
+  ) -> int:
+      start = dt.date.fromisoformat(start_iso)
+      end = dt.date.fromisoformat(end_iso)
+      if end <= start:
+          return 0
+      cur = start + dt.timedelta(days=1)
+      count = 0
+      while cur <= end:
+          if cur.weekday() < 5:
+              count += 1
+          cur += dt.timedelta(days=1)
+      return max(0, count - len(holidays))
+cases:
+  - name: holiday_falls_on_weekend
+    args: ["2028-02-25", "2028-03-03", ["2028-02-26", "2028-02-29"]]
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+  - name: holiday_outside_range
+    args: ["2027-12-29", "2028-01-03", ["2028-01-01", "2028-07-04"]]
+    frozen_time: "2027-12-31T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - non_negative

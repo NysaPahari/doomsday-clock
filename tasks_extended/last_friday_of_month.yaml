@@ -1,0 +1,36 @@
+id: last_friday_of_month
+title: Last Friday of the Month
+prompt: >
+  Write `last_friday_of_month(year: int, month: int) -> str` returning the ISO
+  date (`YYYY-MM-DD`) of the last Friday (weekday == 4) in the given year and month.
+entrypoint: last_friday_of_month
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import calendar
+  import datetime as dt
+
+  def last_friday_of_month(year: int, month: int) -> str:
+      last_day = calendar.monthrange(year, month)[1]
+      d = dt.date(year, month, last_day)
+      offset = (d.weekday() - 4) % 7
+      return (d - dt.timedelta(days=offset)).isoformat()
+naive_solution: |
+  import datetime as dt
+
+  def last_friday_of_month(year: int, month: int) -> str:
+      d = dt.date(year, month, 28)
+      while d.weekday() != 4:
+          d -= dt.timedelta(days=1)
+      return d.isoformat()
+cases:
+  - name: leap_feb_2028
+    args: [2028, 2]
+    frozen_time: "2028-02-29T12:00:00+00:00"
+    tz: UTC
+  - name: month_ending_friday_mar_2028
+    args: [2028, 3]
+    frozen_time: "2028-03-31T12:00:00+00:00"
+    tz: UTC
+invariants:
+  - valid_iso_date

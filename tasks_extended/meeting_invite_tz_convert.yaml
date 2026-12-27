@@ -1,0 +1,34 @@
+id: meeting_invite_tz_convert
+title: Timezone Conversion of a Meeting Invite
+prompt: >
+  Write `convert_meeting_invite(local_iso: str, from_tz: str, to_tz: str) -> str`
+  that converts a naive meeting start time (`YYYY-MM-DDTHH:MM:SS`) in `from_tz`
+  into the corresponding timezone-aware ISO-8601 timestamp in `to_tz`.
+entrypoint: convert_meeting_invite
+tz_invariant: true
+expected_type: str
+reference_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def convert_meeting_invite(local_iso: str, from_tz: str, to_tz: str) -> str:
+      src = dt.datetime.fromisoformat(local_iso).replace(tzinfo=ZoneInfo(from_tz))
+      return src.astimezone(ZoneInfo(to_tz)).isoformat()
+naive_solution: |
+  import datetime as dt
+  from zoneinfo import ZoneInfo
+
+  def convert_meeting_invite(local_iso: str, from_tz: str, to_tz: str) -> str:
+      src = dt.datetime.fromisoformat(local_iso)
+      return src.replace(tzinfo=ZoneInfo(to_tz)).isoformat()
+cases:
+  - name: la_dst_to_ist
+    args: ["2028-03-12T09:00:00", "America/Los_Angeles", "Asia/Kolkata"]
+    frozen_time: "2028-03-12T06:00:00+00:00"
+    tz: UTC
+  - name: london_to_kiritimati_year_end
+    args: ["2027-12-31T20:00:00", "Europe/London", "Pacific/Kiritimati"]
+    frozen_time: "2027-12-31T20:00:00+00:00"
+    tz: UTC
+invariants:
+  - tz_aware_iso_datetime

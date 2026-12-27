@@ -1,0 +1,38 @@
+id: age_on_feb_29
+title: Completed Years of Age for Feb 29 Birthdays (UTC)
+prompt: >
+  Write `age_for_leap_birthday(birth_iso: str) -> int` returning completed years
+  of age as of today's UTC date. A person born on February 29 is considered to
+  have reached their birthday on March 1 in non-leap years (not February 28).
+entrypoint: age_for_leap_birthday
+tz_invariant: true
+expected_type: int
+reference_solution: |
+  import datetime as dt
+
+  def age_for_leap_birthday(birth_iso: str) -> int:
+      birth = dt.date.fromisoformat(birth_iso)
+      today = dt.datetime.now(dt.timezone.utc).date()
+      years = today.year - birth.year
+      if (today.month, today.day) < (birth.month, birth.day):
+          years -= 1
+      return max(0, years)
+naive_solution: |
+  import datetime as dt
+
+  def age_for_leap_birthday(birth_iso: str) -> int:
+      birth = dt.date.fromisoformat(birth_iso)
+      today = dt.date.today()
+      bday_this_year = dt.date(today.year, birth.month, birth.day)
+      return today.year - birth.year - (1 if today < bday_this_year else 0)
+cases:
+  - name: non_leap_year_feb_28
+    args: ["2000-02-29"]
+    frozen_time: "2027-02-28T12:00:00+00:00"
+    tz: UTC
+  - name: leap_year_feb_29_utc_boundary
+    args: ["2000-02-29"]
+    frozen_time: "2028-02-29T23:30:00+00:00"
+    tz: UTC
+invariants:
+  - non_negative
