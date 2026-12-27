@@ -4,6 +4,10 @@
   "source_failing_model": "gemini-3.5-flash-lite",
   "source_run": "results/runs/20261226T112251Z",
   "live_calls_made": 3,
+  "completed_attempts": 3,
+  "succeeded_attempts": 0,
+  "not_run_quota_attempts": 1,
+  "success_rate_over_completed": 0.0,
   "attempts": [
     {
       "attempt": 1,
@@ -46,11 +50,11 @@
       "model": "gemini-helium",
       "temperature": 0.0,
       "cached": false,
-      "status": "http_429",
-      "passed_original": false,
-      "passed_held_out": false,
-      "repair_succeeded": false,
-      "note": "HTTP 429 (Retry-After=None; daily free-tier quota resets midnight PT / 1:30 PM IST): [{   \"error\": {     \"code\": 429,     \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://a",
+      "status": "not run (quota)",
+      "passed_original": null,
+      "passed_held_out": null,
+      "repair_succeeded": null,
+      "note": "HTTP 429 (Retry-After=None; daily free-tier quota resets midnight PT / 1:30 PM IST); excluded from all counts and rates",
       "cache_key": null
     }
   ]
