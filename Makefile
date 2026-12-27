@@ -17,6 +17,8 @@ REPRODUCE_MODELS ?= gemini-3.5-flash-lite
 REPRODUCE_SAMPLES ?= 1
 REPRODUCE_TASKS ?= all
 REPRODUCE_FLAGS ?= --repair --jobs 1
+ABLATE_RAW ?= results/runs/20261226T120913Z/raw.jsonl
+ABLATE_MAX_SAMPLES ?= 10
 
 .PHONY: setup check test lint sandbox-build bench reproduce demo ablate judge judge-quick mutate
 
@@ -47,7 +49,7 @@ demo:
 	"$(VENV_PY)" -m expiry serve --mode replay --cache-dir demo_cache
 
 ablate:
-	"$(VENV_PY)" -m expiry ablate --mode replay
+	"$(VENV_PY)" -m expiry ablate --raw-jsonl "$(ABLATE_RAW)" --max-samples $(ABLATE_MAX_SAMPLES) --mode replay
 
 judge:
 	"$(VENV_PY)" -m expiry judge

@@ -1,0 +1,95 @@
+{
+  "source_run": "results\\runs\\20261226T120913Z\\raw.jsonl",
+  "mode": "live",
+  "total_samples": 10,
+  "configs": {
+    "baseline_no_llm": {
+      "name": "(a) Baseline (no LLM)",
+      "total_samples": 10,
+      "failures_found": {
+        "count": 0,
+        "total": 10,
+        "rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.2775
+        ]
+      },
+      "false_alarms": {
+        "count": 0,
+        "total": 10,
+        "rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.2775
+        ]
+      },
+      "llm_only_failures": null,
+      "repair_success": null
+    },
+    "baseline_plus_llm_rules": {
+      "name": "(b) Baseline + LLM rules/dates",
+      "total_samples": 10,
+      "failures_found": {
+        "count": 7,
+        "total": 10,
+        "rate": 0.7,
+        "ci_95": [
+          0.3968,
+          0.8922
+        ]
+      },
+      "false_alarms": {
+        "count": 7,
+        "total": 10,
+        "rate": 0.7,
+        "ci_95": [
+          0.3968,
+          0.8922
+        ]
+      },
+      "llm_only_failures": {
+        "count": 7,
+        "total": 10,
+        "rate": 0.7,
+        "ci_95": [
+          0.3968,
+          0.8922
+        ]
+      },
+      "repair_success": null
+    },
+    "full_pipeline": {
+      "name": "(c) Full pipeline + repair",
+      "total_samples": 10,
+      "failures_found": {
+        "count": 1,
+        "total": 10,
+        "rate": 0.1,
+        "ci_95": [
+          0.0179,
+          0.4042
+        ]
+      },
+      "false_alarms": {
+        "count": 0,
+        "total": 10,
+        "rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.2775
+        ]
+      },
+      "llm_only_failures": null,
+      "repair_success": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0,
+        "ci_95": [
+          0.0,
+          0.7935
+        ]
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ from pathlib import Path
 
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_BENCH_MODELS = "gemini-helium,gemini-4-neon"
-DEFAULT_HELPER_MODEL = "gemini-helium"
+DEFAULT_HELPER_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_BENCH_TEMPERATURE = 1.0
 DEFAULT_HELPER_TEMPERATURE = 0.0
 DEFAULT_BENCH_REASONING_EFFORT = "medium"

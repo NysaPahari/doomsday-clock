@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "80e16c37a3b3afb4ed6300a3ce26d4853ef51f0d3cfc7a3ccaf6bf2ae37dfe7a",
+  "cached": false,
+  "content": "```json\n{\n  \"invariants\": [\n    \"non_negative\",\n    \"valid_iso_date\",\n    \"not_before_frozen_date\",\n    \"exact_month_offset\"\n  ],\n  \"risky_dates\": [\n    \"1900-01-01\",\n    \"2024-02-29\",\n    \"9999-12-31\"\n  ],\n  \"args\": [\n    \"1990-05-15\"\n  ],\n  \"kwargs\": {},\n  \"tz_invariant\": true\n}\n```",
+  "finish_reason": "stop",
+  "input_tokens": 303,
+  "latency_ms": 1297,
+  "mode": "live",
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 145,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 145,
+    "prompt_tokens": 303,
+    "total_tokens": 448
+  }
+}
