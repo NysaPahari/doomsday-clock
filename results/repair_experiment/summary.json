@@ -1,0 +1,57 @@
+{
+  "run_date": "2026-12-27",
+  "task_id": "duration_between_local_times",
+  "source_failing_model": "gemini-3.5-flash-lite",
+  "source_run": "results/runs/20261226T112251Z",
+  "live_calls_made": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "model": "gemini-3.5-flash-lite",
+      "temperature": 0.0,
+      "cached": true,
+      "status": "fail",
+      "passed_original": false,
+      "passed_held_out": false,
+      "repair_succeeded": false,
+      "note": "Original: Output mismatch: expected 82800 (int), got 86400 (int)",
+      "cache_key": "20b458a97817b1f7b2399f41866a272413cafedff760a8c0280019db45f22930"
+    },
+    {
+      "attempt": 2,
+      "model": "gemini-3.5-flash-lite",
+      "temperature": 0.3,
+      "cached": false,
+      "status": "fail",
+      "passed_original": false,
+      "passed_held_out": false,
+      "repair_succeeded": false,
+      "note": "Original: Output mismatch: expected 82800 (int), got 86400 (int)",
+      "cache_key": "df9a9cf87779b1526668e3d22232c804a9f70be4aa3c1ab325ba27e8f7d1fcaf"
+    },
+    {
+      "attempt": 3,
+      "model": "gemini-3.5-flash-lite",
+      "temperature": 0.7,
+      "cached": false,
+      "status": "fail",
+      "passed_original": false,
+      "passed_held_out": false,
+      "repair_succeeded": false,
+      "note": "Original: Output mismatch: expected 82800 (int), got 86400 (int)",
+      "cache_key": "91f6c45223c609841f99d9c50b11768f5a98b4d51428a75feb25f5d6cefac2c6"
+    },
+    {
+      "attempt": 4,
+      "model": "gemini-helium",
+      "temperature": 0.0,
+      "cached": false,
+      "status": "http_429",
+      "passed_original": false,
+      "passed_held_out": false,
+      "repair_succeeded": false,
+      "note": "HTTP 429 (Retry-After=None; daily free-tier quota resets midnight PT / 1:30 PM IST): [{   \"error\": {     \"code\": 429,     \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://a",
+      "cache_key": null
+    }
+  ]
+}
