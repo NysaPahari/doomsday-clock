@@ -53,6 +53,7 @@ docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
 | Offline web demo | `make demo` | `python -m expiry serve --mode replay --cache-dir demo_cache` |
 | One-command judge check | `make judge` | `python -m expiry judge` |
 | Three-way ablation | `make ablate` | `python -m expiry ablate --mode replay` |
+| AST mutation testing | `make mutate` | `python -m expiry mutate` |
 
 ---
 

@@ -86,7 +86,14 @@ make bench BENCH_MODELS="anthropic,openai" BENCH_SAMPLES=3 BENCH_TASKS=all
 
 # Reproduce results offline from the disk cache (zero network calls)
 make reproduce BENCH_MODELS="anthropic,openai" BENCH_SAMPLES=3 BENCH_TASKS=all
+
+# Run AST mutation testing against the 20 core task reference solutions (no API keys needed)
+make mutate
 ```
+
+> **Extended suite (`tasks_extended/`):** 8 additional realistic tasks (anchored 31st reminders, last Friday, ISO week-year boundaries, DST-fold ambiguity, Feb 29 age, business days with holidays, Indian fiscal quarters, and meeting invite TZ conversion) are kept strictly separate from the core 20-task benchmark (`--tasks-dir tasks_extended`).
+>
+> **Mutation testing (`make mutate`):** Measured results are written to `results/mutation/summary.md` and `results/mutation/survivors.md` (run `make mutate` to regenerate; `[RESULTS PENDING: run make mutate]` for extended-suite runs).
 
 ### Latest Benchmark Results
 
