@@ -93,18 +93,27 @@ make mutate
 
 > **Extended suite (`tasks_extended/`):** 8 additional realistic tasks (anchored 31st reminders, last Friday, ISO week-year boundaries, DST-fold ambiguity, Feb 29 age, business days with holidays, Indian fiscal quarters, and meeting invite TZ conversion) are kept strictly separate from the core 20-task benchmark (`--tasks-dir tasks_extended`).
 >
-> **Mutation testing (`make mutate`):** Measured results are written to `results/mutation/summary.md` and `results/mutation/survivors.md` (run `make mutate` to regenerate; `[RESULTS PENDING: run make mutate]` for extended-suite runs).
+> **Mutation testing (`make mutate`, 20 core tasks, date `2026-12-27`):** Before adding gap-closing cases: `37/55` killed, `18` survived (`67.3%`, 95% Wilson CI `54.1%–78.2%`, `results/mutation/summary.md`). After adding cases for the 5 real gaps on the exact same 55 mutants: `42/55` killed, `13` survived (`76.4%`, 95% Wilson CI `63.6%–85.6%`, `results/mutation/20261227T131532Z_same_mutants/summary.md`). Extended-suite mutation testing: `[RESULTS PENDING: run make mutate --tasks-dir tasks_extended]`.
 
 ### Latest Benchmark Results
 
-Measured run `20261226T112251Z` (date: `2026-12-26`, 20 tasks × 1 sample, reproduced offline via `LLM_MODE=replay make reproduce`):
+Measured run `20261227T080739Z` (date: `2026-12-27`, models: `gemini-helium`, `gemini-3.5-flash-lite`, **20 tasks × 1 sample**, reproduced offline via `LLM_MODE=replay make reproduce`):
+
+- **Scope & honesty note:** Sample size is small (**1 sample per task across 20 tasks**), so **95% Wilson confidence intervals are wide**. These results come from the **free tier** (where `gemini-helium` hit daily quota limits after 17/20 tasks). The observed failure rate on everyday date tasks was low, and the single DST failure (`duration_between_local_times` on `2028-03-12T08:00:00+00:00`) is **one verified example, not a general model rate**.
 
 > **WARNING — INCOMPLETE COMPARISON:** More than 10% of generations failed to complete for `gemini-helium` (e.g., HTTP errors or empty/blocked responses). Failure rates below are computed over **completed** generations only; generation errors are listed separately and never counted as code failures.
 
 | Model | Completed / Total | Failure Rate (95% Wilson CI) | Generation Errors | Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Median Earliest Failing Date | Repair Success (95% Wilson CI) |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| `gemini-helium` | 12/20 | 0/12 0.0% (0.0%–24.2%) | 8 (40.0%) INCOMPLETE | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
+| `gemini-helium` | 17/20 | 0/17 0.0% (0.0%–18.4%) | 3 (15.0%) INCOMPLETE | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
 | `gemini-3.5-flash-lite` | 20/20 | 1/20 5.0% (0.9%–23.6%) | 0 (0.0%) | 0 (0.0%) | 1 (5.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `2028-03-12T08:00:00+00:00` | 0/1 0.0% (0.0%–79.3%) |
+
+**Common-Tasks Comparison (`17` tasks completed by both models):**
+
+| Model | Completed on Common Subset | Failure Rate on Common Subset (95% Wilson CI) |
+| --- | ---: | --- |
+| `gemini-helium` | 17/17 | 0/17 0.0% (0.0%–18.4%) |
+| `gemini-3.5-flash-lite` | 17/17 | 1/17 5.9% (1.1%–27.0%) |
 
 ## Sandbox Hardening
 

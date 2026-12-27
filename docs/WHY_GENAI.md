@@ -6,9 +6,15 @@ This document answers that question plainly, separates GenAI's four roles by nec
 
 ## Measured Ablation Results
 
-[RESULTS PENDING: run make ablate]
+Measured on **2026-12-27** (`results/ablation/summary.md`, source run `results/runs/20261226T120913Z/raw.jsonl`, helper model `gemini-3.5-flash-lite`, `10` evaluated code samples, reproduced offline via `make ablate`):
 
-To generate measured numbers from cached benchmark samples:
+| Configuration | Failures Found (95% Wilson CI) | LLM-Only Failures (95% Wilson CI) | False Alarms (95% Wilson CI) | Repair Success (95% Wilson CI) |
+| --- | --- | --- | --- | --- |
+| (a) Baseline (no LLM) | 0/10 0.0% (0.0%–27.8%) | — | 0/10 0.0% (0.0%–27.8%) | — |
+| (b) Baseline + LLM rules/dates | 7/10 70.0% (39.7%–89.2%) | 7/10 70.0% (39.7%–89.2%) | 7/10 70.0% (39.7%–89.2%) | — |
+| (c) Full pipeline + repair | 1/10 10.0% (1.8%–40.4%) | — | 0/10 0.0% (0.0%–27.8%) | 0/1 0.0% (0.0%–79.3%) |
+
+To reproduce these results offline from the committed cache:
 
 ```bash
 python -m expiry ablate --mode replay

@@ -8,9 +8,20 @@ This document explains how Expiry Date's cost and latency scale with the number 
 
 ### Measured Inputs
 
-[RESULTS PENDING: run make bench with verified prices.yaml]
+Measured from run `20261227T080739Z` (`results/runs/20261227T080739Z/summary.md`, date: `2026-12-27`, models: `gemini-helium`, `gemini-3.5-flash-lite`, reproduced offline via `LLM_MODE=replay make reproduce`):
 
-Once measured, record the following values directly from `results/runs/<timestamp>/summary.md`:
+- **Full run tokens:** `4,732` input / `4,553` output (`9,285` total)
+- **Estimated full run cost:** `unconfigured (prices.yaml)` (`[RESULTS PENDING: verify prices.yaml]`)
+- **Full run wall-clock time:** `2056.75s` (`--jobs 1`, max `4` parallel sandboxes)
+- **Time share (sandbox vs model wait):** `54.7%` sandbox (`863.34s`) vs `45.3%` model (`714.65s`)
+- **Cache hits / misses:** `32` hits / `8` misses
+
+| Model | Input Tokens | Output Tokens | Est. Cost (USD) | Wall Time | Sandbox Share | Model Share | Cache Hits/Misses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gemini-helium` | 2,501 | 2,149 | unconfigured (`prices.yaml`) | 1104.85s | 35.3% | 64.7% | 12/8 |
+| `gemini-3.5-flash-lite` | 2,231 | 2,404 | unconfigured (`prices.yaml`) | 473.15s | 100.0% | 0.0% | 20/0 |
+
+Once verified rates are added to `prices.yaml`, compute cost using:
 - `T_in` = mean input tokens per LLM call
 - `T_out` = mean output tokens per LLM call
 - `P_in` = verified input price per 1M tokens from `prices.yaml` (USD)

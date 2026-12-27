@@ -17,7 +17,16 @@ Execution modes (`LLM_MODE`):
 
 ## Benchmark Results
 
-[RESULTS PENDING: run make bench]
+Measured run `20261227T080739Z` (`results/runs/20261227T080739Z/summary.md`, date: `2026-12-27`, models: `gemini-helium`, `gemini-3.5-flash-lite`, 20 tasks × 1 sample, reproduced offline via `LLM_MODE=replay make reproduce`):
+
+> **WARNING — INCOMPLETE COMPARISON:** More than 10% of generations failed to complete for `gemini-helium` (e.g., HTTP errors or empty/blocked responses). Failure rates below are computed over **completed** generations only; generation errors are listed separately and never counted as code failures.
+
+| Model | Completed / Total | Failure Rate (95% Wilson CI) | Generation Errors | Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Median Earliest Failing Date | Repair Success (95% Wilson CI) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| `gemini-helium` | 17/20 | 0/17 0.0% (0.0%–18.4%) | 3 (15.0%) INCOMPLETE | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
+| `gemini-3.5-flash-lite` | 20/20 | 1/20 5.0% (0.9%–23.6%) | 0 (0.0%) | 0 (0.0%) | 1 (5.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `2028-03-12T08:00:00+00:00` | 0/1 0.0% (0.0%–79.3%) |
+
+**Common-Tasks Comparison (`17` tasks):** `gemini-helium` `0/17 0.0% (0.0%–18.4%)` vs `gemini-3.5-flash-lite` `1/17 5.9% (1.1%–27.0%)`.
 
 ## Third-Party Libraries & Licenses
 
