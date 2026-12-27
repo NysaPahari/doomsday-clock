@@ -11,6 +11,7 @@ from expiry.bench import bench_main
 from expiry.fast import check_main
 from expiry.judge import DEFAULT_JUDGE_MODEL, judge_main
 from expiry.llm import DEFAULT_BENCH_JOBS
+from expiry.mutate import DEFAULT_MUTATION_DIR, mutate_main
 from expiry.shrinker import replay_main
 
 
@@ -247,6 +248,39 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory containing task YAML files.",
     )
     judge_parser.set_defaults(func=judge_main)
+
+    mutate_parser = subparsers.add_parser(
+        "mutate",
+        help="Run AST date/timezone mutation testing against task reference solutions.",
+    )
+    mutate_parser.add_argument(
+        "--tasks-dir",
+        default="tasks",
+        help="Directory containing task YAML files (default: tasks).",
+    )
+    mutate_parser.add_argument(
+        "--tasks",
+        default="all",
+        help="Task selection: 'all' or comma-separated task IDs.",
+    )
+    mutate_parser.add_argument(
+        "--out-dir",
+        default=str(DEFAULT_MUTATION_DIR),
+        help="Output directory (default: results/mutation).",
+    )
+    mutate_parser.add_argument(
+        "--max-per-task",
+        type=int,
+        default=None,
+        help="Optional cap on mutants generated per task.",
+    )
+    mutate_parser.add_argument(
+        "--jobs",
+        type=int,
+        default=4,
+        help="Parallel sandbox workers (default: 4).",
+    )
+    mutate_parser.set_defaults(func=mutate_main)
     return parser
 
 
