@@ -6,6 +6,7 @@ import ast
 import copy
 import datetime as dt
 import difflib
+import hashlib
 import json
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -124,6 +125,12 @@ def _walk_with_paths(node: ast.AST, path: list[tuple[str, int | None]]) -> list[
             items.append((child_path, value))
             items.extend(_walk_with_paths(value, child_path))
     return items
+
+
+def _stable_mutant_id(task_id: str, operator: str, mutated_code: str) -> str:
+    """Build a deterministic, order-independent ID from `(task_id, operator, mutated_code)`."""
+    digest = hashlib.sha256(f"{task_id}:{operator}:{mutated_code}".encode()).hexdigest()[:8]
+    return f"{task_id}__{operator}__{digest}"
 
 
 def generate_mutants(
@@ -293,8 +300,8 @@ def generate_mutants(
         candidates = candidates[:max_per_task]
 
     mutants: list[Mutant] = []
-    for idx, (op, desc, code) in enumerate(candidates, start=1):
-        mid = f"{task.id}_m{idx:02d}"
+    for op, desc, code in candidates:
+        mid = _stable_mutant_id(task.id, op, code)
         mutants.append(
             Mutant(
                 mutant_id=mid,

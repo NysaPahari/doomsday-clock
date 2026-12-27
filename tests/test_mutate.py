@@ -51,3 +51,14 @@ def test_drop_all_tz_conversions_recreates_dst_bug() -> None:
     drop_all = [m for m in mutants if m.operator == "drop_all_tz_conversions"]
     assert len(drop_all) == 1
     assert ".astimezone(" not in drop_all[0].code
+
+
+def test_mutant_ids_are_deterministic_and_order_independent() -> None:
+    task = get_task("duration_between_local_times")
+    first = generate_mutants(task)
+    second = generate_mutants(task)
+    assert [m.mutant_id for m in first] == [m.mutant_id for m in second]
+    assert len({m.mutant_id for m in first}) == len(first)
+    for m in first:
+        assert m.mutant_id.startswith(f"{task.id}__{m.operator}__")
+        assert "_m0" not in m.mutant_id
