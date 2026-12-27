@@ -4,24 +4,24 @@ Total survivors awaiting manual review: **18** (no survivor has been auto-exclud
 
 | Mutant ID | Task | Operator | Description | My Classification |
 | --- | --- | --- | --- | --- |
-| `age_in_months_m03` | `age_in_months` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | |
-| `calculate_age_m03` | `calculate_age` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | |
-| `countdown_to_event_m01` | `countdown_to_event` | `numeric_const_shift` | Change constant 1 to 2 | |
-| `countdown_to_event_m02` | `countdown_to_event` | `naive_datetime` | Drop .astimezone(...) conversion | |
-| `days_until_deadline_m03` | `days_until_deadline` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | |
-| `duration_between_local_times_m01` | `duration_between_local_times` | `naive_datetime` | Drop .astimezone(...) conversion | |
-| `duration_between_local_times_m02` | `duration_between_local_times` | `naive_datetime` | Drop .astimezone(...) conversion | |
-| `elapsed_working_days_m03` | `elapsed_working_days` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | |
-| `indian_fiscal_year_m03` | `indian_fiscal_year` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | |
-| `is_business_day_m02` | `is_business_day` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | |
-| `medicine_reminder_times_m01` | `medicine_reminder_times` | `numeric_const_shift` | Change constant 1 to 2 | |
-| `medicine_reminder_times_m02` | `medicine_reminder_times` | `naive_datetime` | Drop .astimezone(...) conversion | |
-| `midnight_rollover_ist_m02` | `midnight_rollover_ist` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | |
-| `next_weekday_m01` | `next_weekday` | `utcnow_or_local_date` | Replace UTC .date() with host-local dt.date.today() | |
-| `next_weekday_m02` | `next_weekday` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | |
-| `next_weekday_m03` | `next_weekday` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | |
-| `quarter_of_year_m03` | `quarter_of_year` | `numeric_const_shift` | Change constant 1 to 2 | |
-| `unix_timestamp_2038_m01` | `unix_timestamp_2038` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | |
+| `age_in_months_m03` | `age_in_months` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | EQUIVALENT |
+| `calculate_age_m03` | `calculate_age` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | EQUIVALENT |
+| `countdown_to_event_m01` | `countdown_to_event` | `numeric_const_shift` | Change constant 1 to 2 | REAL GAP |
+| `countdown_to_event_m02` | `countdown_to_event` | `naive_datetime` | Drop .astimezone(...) conversion | EQUIVALENT |
+| `days_until_deadline_m03` | `days_until_deadline` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | EQUIVALENT |
+| `duration_between_local_times_m01` | `duration_between_local_times` | `naive_datetime` | Drop .astimezone(...) conversion | EQUIVALENT |
+| `duration_between_local_times_m02` | `duration_between_local_times` | `naive_datetime` | Drop .astimezone(...) conversion | EQUIVALENT |
+| `elapsed_working_days_m03` | `elapsed_working_days` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | EQUIVALENT |
+| `indian_fiscal_year_m03` | `indian_fiscal_year` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | EQUIVALENT |
+| `is_business_day_m02` | `is_business_day` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | EQUIVALENT |
+| `medicine_reminder_times_m01` | `medicine_reminder_times` | `numeric_const_shift` | Change constant 1 to 2 | REAL GAP |
+| `medicine_reminder_times_m02` | `medicine_reminder_times` | `naive_datetime` | Drop .astimezone(...) conversion | EQUIVALENT |
+| `midnight_rollover_ist_m02` | `midnight_rollover_ist` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | EQUIVALENT |
+| `next_weekday_m01` | `next_weekday` | `utcnow_or_local_date` | Replace UTC .date() with host-local dt.date.today() | REAL GAP |
+| `next_weekday_m02` | `next_weekday` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | REAL GAP |
+| `next_weekday_m03` | `next_weekday` | `utcnow_or_local_date` | Replace datetime.now(tz) with utcnow() | EQUIVALENT |
+| `quarter_of_year_m03` | `quarter_of_year` | `numeric_const_shift` | Change constant 1 to 2 | REAL GAP |
+| `unix_timestamp_2038_m01` | `unix_timestamp_2038` | `naive_datetime` | Drop tz from datetime.now(tz) -> naive now() | EQUIVALENT |
 
 ## `age_in_months_m03` (`age_in_months` — `utcnow_or_local_date`)
 
