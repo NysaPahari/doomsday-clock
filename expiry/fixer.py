@@ -222,6 +222,45 @@ def approve_fix(
     return approved
 
 
+def summarize_repair_attempts(attempts: list[dict[str, object]]) -> dict[str, object]:
+    """Normalize repair experiment rows, marking quota/generation errors as `not run (quota)`.
+
+    Quota or generation-error attempts are preserved in the returned `attempts` list
+    but excluded from `completed_attempts`, `succeeded_attempts`, and `success_rate`.
+    """
+    normalized: list[dict[str, object]] = []
+    completed = 0
+    succeeded = 0
+    not_run_quota = 0
+
+    for row in attempts:
+        copy_row = dict(row)
+        raw_status = str(copy_row.get("status", "")).strip().lower()
+        if raw_status.startswith("http_") or raw_status in {
+            "generation_error",
+            "quota_error",
+            "not run (quota)",
+        }:
+            copy_row["status"] = "not run (quota)"
+            copy_row["passed_original"] = None
+            copy_row["passed_held_out"] = None
+            copy_row["repair_succeeded"] = None
+            not_run_quota += 1
+        else:
+            completed += 1
+            if copy_row.get("repair_succeeded") is True:
+                succeeded += 1
+        normalized.append(copy_row)
+
+    return {
+        "completed_attempts": completed,
+        "succeeded_attempts": succeeded,
+        "not_run_quota_attempts": not_run_quota,
+        "success_rate": round(succeeded / completed, 4) if completed > 0 else None,
+        "attempts": normalized,
+    }
+
+
 def apply_fix(
     proposal: FixProposal,
     target_path: str | Path | None = None,
