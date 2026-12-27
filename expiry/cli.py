@@ -247,6 +247,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="tasks",
         help="Directory containing task YAML files.",
     )
+    judge_parser.add_argument(
+        "--quick",
+        action="store_true",
+        help="Run quick ~2-minute verification on 5 representative tasks.",
+    )
     judge_parser.set_defaults(func=judge_main)
 
     mutate_parser = subparsers.add_parser(

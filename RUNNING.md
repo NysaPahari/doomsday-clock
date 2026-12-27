@@ -51,7 +51,8 @@ docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
 | Lint + tests | `make check` | `python -m ruff check .` and `python -m pytest` |
 | Offline benchmark reproduction | `make reproduce` | `python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --mode replay --repair --jobs 1` |
 | Offline web demo | `make demo` | `python -m expiry serve --mode replay --cache-dir demo_cache` |
-| One-command judge check | `make judge` | `python -m expiry judge` |
+| One-command judge check (quick: 5 tasks, ~2 min Linux / ~6–8 min Windows Docker) | `make judge-quick` | `python -m expiry judge --quick` |
+| One-command judge check (full: 20 tasks, ~5–8 min Linux / ~15–20 min Windows Docker) | `make judge` | `python -m expiry judge` |
 | Three-way ablation | `make ablate` | `python -m expiry ablate --mode replay` |
 | AST mutation testing | `make mutate` | `python -m expiry mutate` |
 
@@ -72,9 +73,13 @@ LLM_MODE=replay make reproduce
 $env:LLM_MODE="replay"
 python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --mode replay --repair --jobs 1
 ```
-**One-command judge verification** (runs offline reproduction + 20-task validity tests + demo server health check):
+**One-command judge verification:**
 ```bash
-python -m expiry judge
+# Quick check (5 representative tasks + validity + demo health; ~2 min Linux / ~6–8 min Windows Docker)
+python -m expiry judge --quick   # or: make judge-quick
+
+# Full check (all 20 tasks + all 20 validity tests + demo health; ~5–8 min Linux / ~15–20 min Windows Docker)
+python -m expiry judge           # or: make judge
 ```
 - **Expected output:** `20/20` tasks evaluated for `gemini-3.5-flash-lite` (`1/20` failed, `5.0%`, 95% Wilson CI `0.9%–23.6%`, earliest failing date `2028-03-12T08:00:00+00:00`), matching the committed `results/runs/20261226T120913Z/summary.md`.
 - **Approximate time:** ~3–8 minutes inside Docker with `--jobs 1` (faster with `--jobs 2` or `--jobs 4`; sandbox execution only, zero API wait).

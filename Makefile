@@ -18,7 +18,7 @@ REPRODUCE_SAMPLES ?= 1
 REPRODUCE_TASKS ?= all
 REPRODUCE_FLAGS ?= --repair --jobs 1
 
-.PHONY: setup check test lint sandbox-build bench reproduce demo ablate judge mutate
+.PHONY: setup check test lint sandbox-build bench reproduce demo ablate judge judge-quick mutate
 
 setup:
 	"$(PYTHON)" -m venv .venv
@@ -51,6 +51,9 @@ ablate:
 
 judge:
 	"$(VENV_PY)" -m expiry judge
+
+judge-quick:
+	"$(VENV_PY)" -m expiry judge --quick
 
 mutate:
 	"$(VENV_PY)" -m expiry mutate
