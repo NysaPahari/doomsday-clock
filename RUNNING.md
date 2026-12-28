@@ -138,12 +138,12 @@ python -m expiry serve --mode replay --cache-dir demo_cache
 
 ## 4. Supported and Tested Models
 
-The committed benchmark run on **2026-12-26** (`results/runs/20261226T112251Z` live, `results/runs/20261226T120913Z` offline replay) tested these exact model IDs:
+The complete committed benchmark run on **2026-12-28** (`results/runs/20261228T144244Z`, 20 tasks × 1 sample, 0 generation errors) tested these exact model IDs:
 
 | Model ID | Provider Endpoint | Benchmark Date | Status in Committed Cache |
 | --- | --- | --- | --- |
-| `gemini-3.5-flash-lite` | `https://generativelanguage.googleapis.com/v1beta/openai/` | 2026-12-26 | 20/20 tasks + repair cached (reproducible offline via `make reproduce`) |
-| `gemini-helium` | `https://generativelanguage.googleapis.com/v1beta/openai/` | 2026-12-26 | 20/20 tasks recorded in `results/runs/20261226T112251Z` (8 empty/blocked) |
+| `gemini-helium` | `https://generativelanguage.googleapis.com/v1beta/openai/` | 2026-12-28 | 20/20 tasks cached (`0/20` failed, 95% CI `0.0%–16.1%`; reproducible offline) |
+| `gemini-3.5-flash-lite` | `https://generativelanguage.googleapis.com/v1beta/openai/` | 2026-12-28 | 20/20 tasks + repair cached (`1/20` failed, 95% CI `0.9%–23.6%`; reproducible offline) |
 
 Any Anthropic model (`ANTHROPIC_API_KEY` + `ANTHROPIC_MODEL`) or OpenAI-compatible model (`OPENAI_BASE_URL` + `OPENAI_API_KEY`) is also supported through the unified provider interface.
 
