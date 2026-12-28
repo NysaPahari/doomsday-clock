@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "cd129309b93ea6c46cac6defb4da2c549d76bdb2f8fc87dc25f1973f7bf84fea",
+  "cached": false,
+  "content": "```python\nimport calendar\n\n\ndef last_day_of_month(year: int, month: int) -> int:\n    return calendar.monthrange(year, month)[1]\n```",
+  "finish_reason": "stop",
+  "input_tokens": 140,
+  "latency_ms": 15469,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 43,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 43,
+    "prompt_tokens": 140,
+    "total_tokens": 333
+  }
+}

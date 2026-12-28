@@ -1,0 +1,18 @@
+{
+  "blocked_or_empty": false,
+  "cache_key": "ee5b682959fc70aad77747c2df0df80cba5d22f39363e92008d6200985fe64bc",
+  "cached": false,
+  "content": "import time\n\n\ndef unix_timestamp_2038() -> int:\n    return time.time_ns() // 1_000_000_000",
+  "finish_reason": "stop",
+  "input_tokens": 164,
+  "latency_ms": 45875,
+  "mode": "live",
+  "model": "gemini-helium",
+  "output_tokens": 41,
+  "provider": "openai",
+  "usage": {
+    "completion_tokens": 41,
+    "prompt_tokens": 164,
+    "total_tokens": 450
+  }
+}
