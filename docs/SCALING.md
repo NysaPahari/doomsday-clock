@@ -8,18 +8,17 @@ This document explains how Expiry Date's cost and latency scale with the number 
 
 ### Measured Inputs
 
-Measured from run `20261227T080739Z` (`results/runs/20261227T080739Z/summary.md`, date: `2026-12-27`, models: `gemini-helium`, `gemini-3.5-flash-lite`, reproduced offline via `LLM_MODE=replay make reproduce`):
+Measured from complete run `20261228T144244Z` (`results/runs/20261228T144244Z/summary.md`, date: `2026-12-28`, models: `gemini-helium`, `gemini-3.5-flash-lite`, `40/40` cached replay in Docker with `--jobs 2`):
 
-- **Full run tokens:** `4,732` input / `4,553` output (`9,285` total)
+- **Full run tokens:** `5,188` input / `4,753` output (`9,941` total across 40 completed generations)
 - **Estimated full run cost:** `unconfigured (prices.yaml)` (`[RESULTS PENDING: verify prices.yaml]`)
-- **Full run wall-clock time:** `2056.75s` (`--jobs 1`, max `4` parallel sandboxes)
-- **Time share (sandbox vs model wait):** `54.7%` sandbox (`863.34s`) vs `45.3%` model (`714.65s`)
-- **Cache hits / misses:** `32` hits / `8` misses
+- **Full run wall-clock time (replay, `--jobs 2`):** `575.69s` (observed speed-up `1.90x`, max `4` parallel sandboxes)
+- **Time share (replay):** `100.0%` sandbox (`1093.33s`) vs `0.0%` model (`0.09s`); in live run `20261227T080739Z` (`8` live calls), `54.7%` sandbox (`863.34s`) vs `45.3%` model (`714.65s`).
 
-| Model | Input Tokens | Output Tokens | Est. Cost (USD) | Wall Time | Sandbox Share | Model Share | Cache Hits/Misses |
+| Model | Input Tokens | Output Tokens | Est. Cost (USD) | Wall Time (Replay) | Sandbox Share | Model Share | Cache Hits/Misses |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `gemini-helium` | 2,501 | 2,149 | unconfigured (`prices.yaml`) | 1104.85s | 35.3% | 64.7% | 12/8 |
-| `gemini-3.5-flash-lite` | 2,231 | 2,404 | unconfigured (`prices.yaml`) | 473.15s | 100.0% | 0.0% | 20/0 |
+| `gemini-helium` | 2,957 | 2,349 | unconfigured (`prices.yaml`) | 566.85s | 100.0% | 0.0% | 20/0 |
+| `gemini-3.5-flash-lite` | 2,231 | 2,404 | unconfigured (`prices.yaml`) | 526.57s | 100.0% | 0.0% | 20/0 |
 
 Once verified rates are added to `prices.yaml`, compute cost using:
 - `T_in` = mean input tokens per LLM call

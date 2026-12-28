@@ -97,23 +97,14 @@ make mutate
 
 ### Latest Benchmark Results
 
-Measured run `20261227T080739Z` (date: `2026-12-27`, models: `gemini-helium`, `gemini-3.5-flash-lite`, **20 tasks × 1 sample**, reproduced offline via `LLM_MODE=replay make reproduce`):
+Measured run `20261228T144244Z` (date: `2026-12-28`, models: `gemini-helium`, `gemini-3.5-flash-lite`, **20 tasks × 1 sample**, reproduced offline via `LLM_MODE=replay python -m expiry bench --models gemini-helium,gemini-3.5-flash-lite --samples 1 --tasks all --repair --jobs 2 --mode replay`):
 
-- **Scope & honesty note:** Sample size is small (**1 sample per task across 20 tasks**), so **95% Wilson confidence intervals are wide**. These results come from the **free tier** (where `gemini-helium` hit daily quota limits after 17/20 tasks). The observed failure rate on everyday date tasks was low, and the single DST failure (`duration_between_local_times` on `2028-03-12T08:00:00+00:00`) is **one verified example, not a general model rate**.
-
-> **WARNING — INCOMPLETE COMPARISON:** More than 10% of generations failed to complete for `gemini-helium` (e.g., HTTP errors or empty/blocked responses). Failure rates below are computed over **completed** generations only; generation errors are listed separately and never counted as code failures.
+- **Scope & honesty note:** Sample size is small (**1 sample per task across 20 tasks**), so **95% Wilson confidence intervals are wide**. These generations were collected on the **free tier**. The observed failure rate on everyday date tasks was low, and the single DST failure (`duration_between_local_times` on `2028-03-12T08:00:00+00:00`) is **one verified example, not a general model rate**.
 
 | Model | Completed / Total | Failure Rate (95% Wilson CI) | Generation Errors | Oracle A | Oracle B | Oracle C | Oracle D | Warnings (E) | Median Earliest Failing Date | Repair Success (95% Wilson CI) |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| `gemini-helium` | 17/20 | 0/17 0.0% (0.0%–18.4%) | 3 (15.0%) INCOMPLETE | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
+| `gemini-helium` | 20/20 | 0/20 0.0% (0.0%–16.1%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `—` | — |
 | `gemini-3.5-flash-lite` | 20/20 | 1/20 5.0% (0.9%–23.6%) | 0 (0.0%) | 0 (0.0%) | 1 (5.0%) | 0 (0.0%) | 0 (0.0%) | 0 | `2028-03-12T08:00:00+00:00` | 0/1 0.0% (0.0%–79.3%) |
-
-**Common-Tasks Comparison (`17` tasks completed by both models):**
-
-| Model | Completed on Common Subset | Failure Rate on Common Subset (95% Wilson CI) |
-| --- | ---: | --- |
-| `gemini-helium` | 17/17 | 0/17 0.0% (0.0%–18.4%) |
-| `gemini-3.5-flash-lite` | 17/17 | 1/17 5.9% (1.1%–27.0%) |
 
 ## Sandbox Hardening
 
