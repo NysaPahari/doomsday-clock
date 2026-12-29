@@ -1,0 +1,146 @@
+[
+  {
+    "id": "H01",
+    "task_id": "iso_week_number",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Use Sunday-start strftime('%U') instead of ISO-8601 week number",
+    "code": "import datetime as dt\n\ndef iso_week_number(date_iso: str) -> int:\n    return int(dt.date.fromisoformat(date_iso).strftime(\"%U\"))\n",
+    "diff": "--- iso_week_number/reference.py\n+++ iso_week_number/H01.py\n@@ -1,4 +1,4 @@\n import datetime as dt\n \n def iso_week_number(date_iso: str) -> int:\n-    return dt.date.fromisoformat(date_iso).isocalendar().week\n+    return int(dt.date.fromisoformat(date_iso).strftime(\"%U\"))\n"
+  },
+  {
+    "id": "H02",
+    "task_id": "iso_week_number",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Use naive day-of-year division ((yday - 1) // 7) + 1 instead of ISO week",
+    "code": "import datetime as dt\n\ndef iso_week_number(date_iso: str) -> int:\n    return ((dt.date.fromisoformat(date_iso).timetuple().tm_yday - 1) // 7) + 1\n",
+    "diff": "--- iso_week_number/reference.py\n+++ iso_week_number/H02.py\n@@ -1,4 +1,4 @@\n import datetime as dt\n \n def iso_week_number(date_iso: str) -> int:\n-    return dt.date.fromisoformat(date_iso).isocalendar().week\n+    return ((dt.date.fromisoformat(date_iso).timetuple().tm_yday - 1) // 7) + 1\n"
+  },
+  {
+    "id": "H03",
+    "task_id": "last_day_of_month",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Ignore 100/400 century leap-year exceptions (year % 4 == 0 only)",
+    "code": "import calendar\n\ndef last_day_of_month(year: int, month: int) -> int:\n    if month == 2:\n        return 29 if year % 4 == 0 else 28\n    return calendar.monthrange(year, month)[1]\n",
+    "diff": "--- last_day_of_month/reference.py\n+++ last_day_of_month/H03.py\n@@ -1,4 +1,6 @@\n import calendar\n \n def last_day_of_month(year: int, month: int) -> int:\n+    if month == 2:\n+        return 29 if year % 4 == 0 else 28\n     return calendar.monthrange(year, month)[1]\n"
+  },
+  {
+    "id": "H04",
+    "task_id": "is_business_day",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Treat Sunday instead of Monday as start of the 5-day work week (Sun-Thu)",
+    "code": "import datetime as dt\n\ndef is_business_day() -> bool:\n    return (dt.datetime.now(dt.timezone.utc).weekday() + 1) % 7 < 5\n",
+    "diff": "--- is_business_day/reference.py\n+++ is_business_day/H04.py\n@@ -1,4 +1,4 @@\n import datetime as dt\n \n def is_business_day() -> bool:\n-    return dt.datetime.now(dt.timezone.utc).weekday() < 5\n+    return (dt.datetime.now(dt.timezone.utc).weekday() + 1) % 7 < 5\n"
+  },
+  {
+    "id": "H05",
+    "task_id": "indian_fiscal_year",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Start Indian fiscal year in March (month >= 3) instead of April",
+    "code": "import datetime as dt\nfrom zoneinfo import ZoneInfo\n\ndef indian_fiscal_year() -> str:\n    today_ist = dt.datetime.now(dt.timezone.utc).astimezone(ZoneInfo(\"Asia/Kolkata\")).date()\n    start_year = today_ist.year if today_ist.month >= 3 else today_ist.year - 1\n    return f\"FY{start_year}-{str(start_year + 1)[-2:]}\"\n",
+    "diff": "--- indian_fiscal_year/reference.py\n+++ indian_fiscal_year/H05.py\n@@ -3,5 +3,5 @@\n \n def indian_fiscal_year() -> str:\n     today_ist = dt.datetime.now(dt.timezone.utc).astimezone(ZoneInfo(\"Asia/Kolkata\")).date()\n-    start_year = today_ist.year if today_ist.month >= 4 else today_ist.year - 1\n+    start_year = today_ist.year if today_ist.month >= 3 else today_ist.year - 1\n     return f\"FY{start_year}-{str(start_year + 1)[-2:]}\"\n"
+  },
+  {
+    "id": "H06",
+    "task_id": "age_in_months",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Use <= instead of < on day-of-month borrow check",
+    "code": "import datetime as dt\n\ndef age_in_months(birthdate_iso: str) -> int:\n    born = dt.date.fromisoformat(birthdate_iso)\n    today = dt.datetime.now(dt.timezone.utc).date()\n    months = (today.year - born.year) * 12 + (today.month - born.month)\n    if today.day <= born.day:\n        months -= 1\n    return max(0, months)\n",
+    "diff": "--- age_in_months/reference.py\n+++ age_in_months/H06.py\n@@ -4,6 +4,6 @@\n     born = dt.date.fromisoformat(birthdate_iso)\n     today = dt.datetime.now(dt.timezone.utc).date()\n     months = (today.year - born.year) * 12 + (today.month - born.month)\n-    if today.day < born.day:\n+    if today.day <= born.day:\n         months -= 1\n     return max(0, months)\n"
+  },
+  {
+    "id": "H07",
+    "task_id": "elapsed_working_days",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Use <= 5 instead of < 5 on weekday check (counts Saturdays as working days)",
+    "code": "import datetime as dt\n\ndef elapsed_working_days(start_iso: str) -> int:\n    start = dt.date.fromisoformat(start_iso)\n    today = dt.datetime.now(dt.timezone.utc).date()\n    if today <= start:\n        return 0\n    total_days = (today - start).days\n    full_weeks, rem = divmod(total_days, 7)\n    count = full_weeks * 5\n    for offset in range(1, rem + 1):\n        if (start + dt.timedelta(days=offset)).weekday() <= 5:\n            count += 1\n    return count\n",
+    "diff": "--- elapsed_working_days/reference.py\n+++ elapsed_working_days/H07.py\n@@ -9,6 +9,6 @@\n     full_weeks, rem = divmod(total_days, 7)\n     count = full_weeks * 5\n     for offset in range(1, rem + 1):\n-        if (start + dt.timedelta(days=offset)).weekday() < 5:\n+        if (start + dt.timedelta(days=offset)).weekday() <= 5:\n             count += 1\n     return count\n"
+  },
+  {
+    "id": "H08",
+    "task_id": "add_months",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Drop month-end clamping only for February",
+    "code": "import calendar\nimport datetime as dt\n\ndef add_months(start_date: str, months: int) -> str:\n    d = dt.date.fromisoformat(start_date)\n    total_months = (d.year * 12 + (d.month - 1)) + months\n    year, month_zero = divmod(total_months, 12)\n    month = month_zero + 1\n    last_day = calendar.monthrange(year, month)[1]\n    day = d.day if month == 2 else min(d.day, last_day)\n    return dt.date(year, month, day).isoformat()\n",
+    "diff": "--- add_months/reference.py\n+++ add_months/H08.py\n@@ -7,4 +7,5 @@\n     year, month_zero = divmod(total_months, 12)\n     month = month_zero + 1\n     last_day = calendar.monthrange(year, month)[1]\n-    return dt.date(year, month, min(d.day, last_day)).isoformat()\n+    day = d.day if month == 2 else min(d.day, last_day)\n+    return dt.date(year, month, day).isoformat()\n"
+  },
+  {
+    "id": "H09",
+    "task_id": "dst_fold_ambiguity",
+    "tasks_dir": "tasks_extended",
+    "suite": "extended",
+    "description": "Ignore DST fold parameter during fall-back repeated local hour",
+    "code": "import datetime as dt\nfrom zoneinfo import ZoneInfo\n\ndef ambiguous_local_to_utc(local_iso: str, tz_name: str, fold: int) -> str:\n    naive = dt.datetime.fromisoformat(local_iso)\n    aware = naive.replace(tzinfo=ZoneInfo(tz_name))\n    return aware.astimezone(dt.timezone.utc).isoformat()\n",
+    "diff": "--- dst_fold_ambiguity/reference.py\n+++ dst_fold_ambiguity/H09.py\n@@ -3,5 +3,5 @@\n \n def ambiguous_local_to_utc(local_iso: str, tz_name: str, fold: int) -> str:\n     naive = dt.datetime.fromisoformat(local_iso)\n-    aware = naive.replace(tzinfo=ZoneInfo(tz_name), fold=fold)\n+    aware = naive.replace(tzinfo=ZoneInfo(tz_name))\n     return aware.astimezone(dt.timezone.utc).isoformat()\n"
+  },
+  {
+    "id": "H10",
+    "task_id": "midnight_rollover_ist",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Add 24 hours instead of snapping to next IST calendar midnight",
+    "code": "import datetime as dt\nfrom zoneinfo import ZoneInfo\n\ndef next_ist_midnight_utc() -> str:\n    ist = ZoneInfo(\"Asia/Kolkata\")\n    now_ist = dt.datetime.now(dt.timezone.utc).astimezone(ist)\n    return (now_ist + dt.timedelta(hours=24)).astimezone(dt.timezone.utc).isoformat()\n",
+    "diff": "--- midnight_rollover_ist/reference.py\n+++ midnight_rollover_ist/H10.py\n@@ -4,6 +4,4 @@\n def next_ist_midnight_utc() -> str:\n     ist = ZoneInfo(\"Asia/Kolkata\")\n     now_ist = dt.datetime.now(dt.timezone.utc).astimezone(ist)\n-    next_day = now_ist.date() + dt.timedelta(days=1)\n-    midnight_ist = dt.datetime.combine(next_day, dt.time.min, tzinfo=ist)\n-    return midnight_ist.astimezone(dt.timezone.utc).isoformat()\n+    return (now_ist + dt.timedelta(hours=24)).astimezone(dt.timezone.utc).isoformat()\n"
+  },
+  {
+    "id": "H11",
+    "task_id": "iso_week_year_boundary",
+    "tasks_dir": "tasks_extended",
+    "suite": "extended",
+    "description": "Use Gregorian calendar year instead of ISO week-year at year boundaries",
+    "code": "import datetime as dt\n\ndef iso_week_year_label(date_iso: str) -> str:\n    d = dt.date.fromisoformat(date_iso)\n    _, iso_week, _ = d.isocalendar()\n    return f\"{d.year}-W{iso_week:02d}\"\n",
+    "diff": "--- iso_week_year_boundary/reference.py\n+++ iso_week_year_boundary/H11.py\n@@ -1,5 +1,6 @@\n import datetime as dt\n \n def iso_week_year_label(date_iso: str) -> str:\n-    iso_year, iso_week, _ = dt.date.fromisoformat(date_iso).isocalendar()\n-    return f\"{iso_year}-W{iso_week:02d}\"\n+    d = dt.date.fromisoformat(date_iso)\n+    _, iso_week, _ = d.isocalendar()\n+    return f\"{d.year}-W{iso_week:02d}\"\n"
+  },
+  {
+    "id": "H12",
+    "task_id": "calculate_age",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Approximate age with fixed 365-day year division (ignoring leap days)",
+    "code": "import datetime as dt\n\ndef calculate_age(birthdate_iso: str) -> int:\n    born = dt.date.fromisoformat(birthdate_iso)\n    today = dt.datetime.now(dt.timezone.utc).date()\n    return max(0, (today - born).days // 365)\n",
+    "diff": "--- calculate_age/reference.py\n+++ calculate_age/H12.py\n@@ -3,5 +3,4 @@\n def calculate_age(birthdate_iso: str) -> int:\n     born = dt.date.fromisoformat(birthdate_iso)\n     today = dt.datetime.now(dt.timezone.utc).date()\n-    before_birthday = (today.month, today.day) < (born.month, born.day)\n-    return max(0, today.year - born.year - int(before_birthday))\n+    return max(0, (today - born).days // 365)\n"
+  },
+  {
+    "id": "H13",
+    "task_id": "unix_timestamp_2038",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Truncate Unix timestamp to signed 32-bit integer (Y2038 overflow)",
+    "code": "import datetime as dt\n\ndef unix_timestamp_2038() -> int:\n    ts = int(dt.datetime.now(dt.timezone.utc).timestamp())\n    return ((ts + 2**31) % 2**32) - 2**31\n",
+    "diff": "--- unix_timestamp_2038/reference.py\n+++ unix_timestamp_2038/H13.py\n@@ -1,4 +1,5 @@\n import datetime as dt\n \n def unix_timestamp_2038() -> int:\n-    return int(dt.datetime.now(dt.timezone.utc).timestamp())\n+    ts = int(dt.datetime.now(dt.timezone.utc).timestamp())\n+    return ((ts + 2**31) % 2**32) - 2**31\n"
+  },
+  {
+    "id": "H14",
+    "task_id": "medicine_reminder_times",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Step reminder doses in naive local wall-clock time across DST transitions",
+    "code": "import datetime as dt\nfrom zoneinfo import ZoneInfo\n\ndef medicine_reminder_times(\n    start_utc_iso: str, tz_name: str, doses: int, every_hours: int\n) -> list[str]:\n    normalized = f\"{start_utc_iso[:-1]}+00:00\" if start_utc_iso.endswith(\"Z\") else start_utc_iso\n    tz = ZoneInfo(tz_name)\n    local_naive = dt.datetime.fromisoformat(normalized).astimezone(tz).replace(tzinfo=None)\n    return [\n        (local_naive + dt.timedelta(hours=every_hours * i)).replace(tzinfo=tz).isoformat()\n        for i in range(doses)\n    ]\n",
+    "diff": "--- medicine_reminder_times/reference.py\n+++ medicine_reminder_times/H14.py\n@@ -5,9 +5,9 @@\n     start_utc_iso: str, tz_name: str, doses: int, every_hours: int\n ) -> list[str]:\n     normalized = f\"{start_utc_iso[:-1]}+00:00\" if start_utc_iso.endswith(\"Z\") else start_utc_iso\n-    start_utc = dt.datetime.fromisoformat(normalized).astimezone(dt.timezone.utc)\n     tz = ZoneInfo(tz_name)\n+    local_naive = dt.datetime.fromisoformat(normalized).astimezone(tz).replace(tzinfo=None)\n     return [\n-        (start_utc + dt.timedelta(hours=every_hours * i)).astimezone(tz).isoformat()\n+        (local_naive + dt.timedelta(hours=every_hours * i)).replace(tzinfo=tz).isoformat()\n         for i in range(doses)\n     ]\n"
+  },
+  {
+    "id": "H15",
+    "task_id": "days_until_deadline",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Drop non-negative clamp on passed deadlines (returns negative days)",
+    "code": "import datetime as dt\n\ndef days_until_deadline(deadline_iso: str) -> int:\n    today = dt.datetime.now(dt.timezone.utc).date()\n    deadline = dt.date.fromisoformat(deadline_iso)\n    return (deadline - today).days\n",
+    "diff": "--- days_until_deadline/reference.py\n+++ days_until_deadline/H15.py\n@@ -3,4 +3,4 @@\n def days_until_deadline(deadline_iso: str) -> int:\n     today = dt.datetime.now(dt.timezone.utc).date()\n     deadline = dt.date.fromisoformat(deadline_iso)\n-    return max(0, (deadline - today).days)\n+    return (deadline - today).days\n"
+  },
+  {
+    "id": "H16",
+    "task_id": "trial_expiry",
+    "tasks_dir": "tasks",
+    "suite": "core",
+    "description": "Add 24*days hours to naive local datetime.now() without UTC timezone",
+    "code": "import datetime as dt\n\ndef trial_expires_at(days: int) -> str:\n    now = dt.datetime.now()\n    return (now + dt.timedelta(hours=24 * days)).isoformat()\n",
+    "diff": "--- trial_expiry/reference.py\n+++ trial_expiry/H16.py\n@@ -1,5 +1,5 @@\n import datetime as dt\n \n def trial_expires_at(days: int) -> str:\n-    now = dt.datetime.now(dt.timezone.utc)\n-    return (now + dt.timedelta(days=days)).isoformat()\n+    now = dt.datetime.now()\n+    return (now + dt.timedelta(hours=24 * days)).isoformat()\n"
+  }
+]
