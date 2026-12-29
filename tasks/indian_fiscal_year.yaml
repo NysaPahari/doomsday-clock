@@ -22,9 +22,21 @@ naive_solution: |
       start_year = today_utc.year if today_utc.month >= 4 else today_utc.year - 1
       return f"FY{start_year}-{str(start_year + 1)[-2:]}"
 cases:
+  - name: march_15_still_prev_fy
+    args: []
+    frozen_time: "2028-03-15T12:00:00+00:00"
+    tz: UTC
+  - name: march_31_1200_utc_still_prev_fy
+    args: []
+    frozen_time: "2028-03-31T12:00:00+00:00"
+    tz: UTC
   - name: ist_april_1_utc_march_31_boundary
     args: []
     frozen_time: "2028-03-31T19:00:00+00:00"
+    tz: UTC
+  - name: april_1_0000_utc_new_fy
+    args: []
+    frozen_time: "2028-04-01T00:00:00+00:00"
     tz: UTC
   - name: leap_day_ist
     args: []
