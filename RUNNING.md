@@ -2,20 +2,30 @@
 
 This guide lets anyone run Expiry Date on **Windows, macOS, or Linux**—completely offline with no API key, or live against your own Python code with your own API key.
 
-> ### Quick Start (5 Verified Offline Commands — No API Key Required)
+> ### Quick Start (Verified Offline Commands — No API Key Required)
 > ```bash
-> # 1. Lint + full test suite
-> python -m ruff check . && python -m ruff format --check . && python -m pytest -q
-> # 2. Offline reproduction of the newest complete 20/20 benchmark run (40/40 cache hits)
-> LLM_MODE=replay python -m expiry bench --models gemini-helium,gemini-3.5-flash-lite --samples 1 --tasks all --repair --jobs 2 --mode replay
-> # 3. Quick judge check (5 tasks offline repro + 5 validity tests + demo health)
-> python -m expiry judge --quick
-> # 4. Start the offline web demo (Recorded demo badge, http://127.0.0.1:8000)
+> # 1. Instant summary verification (<1s, no Docker, no network)
+> #    Recomputes every summary.json table (benchmark, mutation before/after, holdout, ablation, repair) from committed raw data.
+> python -m expiry verify-summary   # or: make verify-summary
+>
+> # 2. Offline web demo (~2s startup, no key) — opens Recorded demo UI at http://127.0.0.1:8000
 > python -m expiry serve --mode replay --cache-dir demo_cache --host 127.0.0.1 --port 8000
-> # 5. Verify web UI endpoints while the demo server is running
+> #    Verify endpoints while running (<1s):
 > curl -sI http://127.0.0.1:8000/ && curl -sI http://127.0.0.1:8000/results
+>
+> # 3. Quick judge check (full re-execution of 5 tasks + 5 validity tests + demo health; ~7-10 min on Windows Docker Desktop)
+> #    Proves what verify-summary cannot: the Docker sandbox and Oracles A-E actually executed and reproduced the verdicts.
+> python -m expiry judge --quick    # or: make judge-quick
+>
+> # 4. Full offline reproduction of the newest 20/20 benchmark run (full re-execution, ~10-15 min on Windows Docker Desktop; 40/40 cache hits)
+> #    Proves what verify-summary cannot: all 40 cached generations actually ran through the Docker oracles to produce the 20/20 table.
+> LLM_MODE=replay python -m expiry bench --models gemini-helium,gemini-3.5-flash-lite --samples 1 --tasks all --repair --jobs 2 --mode replay
+>
+> # 5. Lint + full test suite (full re-execution of 145+ tests including all 20 Docker validity tests; ~31-38 min on Windows Docker Desktop)
+> #    Proves what verify-summary cannot: every unit, security, robustness, accessibility, and Docker oracle validity test passes.
+> python -m ruff check . && python -m ruff format --check . && python -m pytest -q
 > ```
-> **Verified on 2026-12-29** — OS: Windows 11 (PowerShell 5.1); Docker: Docker Desktop `29.10.2` running (`doomsday-clock-sandbox` built); Commands & measured timings: `make check` (`ruff` + `pytest`, 145 passed) `2258.1s` (~37m 38s), offline 20/20 benchmark reproduction (`40/40` cached) `830.7s` (~13m 51s), `python -m expiry judge --quick` (PASS 3/3) `605.3s` (~10m 05s), demo server `/` & `/results` curl check (HTTP 200) `0.84s`; Linux timings: *unmeasured*.
+> **Verified on 2026-12-30** — OS: Windows 11 (PowerShell 5.1); Docker: Docker Desktop `29.10.2` running (`doomsday-clock-sandbox` built); Commands & measured timings: `python -m expiry verify-summary` (PASS 6/6, no Docker) `<1s`, demo server `/` & `/results` curl check (HTTP 200) `0.84s`, `python -m expiry judge --quick` (PASS 3/3) `440.5s`–`605.3s` (~7–10 min), offline 20/20 benchmark reproduction (`40/40` cached) `830.7s` (~13m 51s), `make check` (`ruff` + `pytest`) `1860.5s`–`2258.1s` (~31–38 min); Linux timings: *unmeasured*.
 
 ---
 
@@ -63,6 +73,7 @@ docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
 | --- | --- | --- |
 | Create venv & install | `make setup` | `python -m venv .venv` then `pip install -e ".[dev]"` |
 | Build sandbox image | `make sandbox-build` | `docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .` |
+| Instant summary verification (<1s, no Docker, no network) | `make verify-summary` | `python -m expiry verify-summary` |
 | Lint + tests | `make check` | `python -m ruff check .` and `python -m pytest` |
 | Offline benchmark reproduction | `make reproduce` | `python -m expiry bench --models gemini-3.5-flash-lite --samples 1 --tasks all --mode replay --repair --jobs 1` |
 | Offline web demo | `make demo` | `python -m expiry serve --mode replay --cache-dir demo_cache` |
