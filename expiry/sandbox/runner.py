@@ -32,21 +32,37 @@ class SandboxUnavailableError(RuntimeError):
     """Raised when Docker is unavailable and unsafe subprocess execution is not enabled."""
 
 
-def docker_available(timeout_seconds: float = 15.0) -> bool:
-    """Return True if the Docker CLI is installed and the daemon responds."""
+def docker_available(timeout_seconds: float = 30.0, retries: int = 1) -> bool:
+    """Return True if the Docker CLI is installed and the daemon responds.
+
+    Retries once by default on ``subprocess.TimeoutExpired`` to absorb brief
+    Docker daemon stalls during long test suites.
+    """
     if shutil.which("docker") is None:
         return False
-    try:
-        proc = subprocess.run(
-            ["docker", "info", "--format", "{{.ServerVersion}}"],
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return proc.returncode == 0 and bool(proc.stdout.strip())
+    for attempt in range(retries + 1):
+        try:
+            proc = subprocess.run(
+                ["docker", "info", "--format", "{{.ServerVersion}}"],
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+                check=False,
+            )
+            return proc.returncode == 0 and bool(proc.stdout.strip())
+        except subprocess.TimeoutExpired:
+            if attempt < retries:
+                logger.warning(
+                    "docker info timed out after %.1fs (attempt %d/%d); retrying once.",
+                    timeout_seconds,
+                    attempt + 1,
+                    retries + 1,
+                )
+                continue
+            return False
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return False
 
 
 def docker_image_exists(image: str = DEFAULT_IMAGE, timeout_seconds: float = 5.0) -> bool:

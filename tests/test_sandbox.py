@@ -38,6 +38,46 @@ def test_build_docker_command_enforces_hardened_flags() -> None:
     assert cmd[-1] == "doomsday-clock-sandbox"
 
 
+def test_docker_available_retries_once_on_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import subprocess
+
+    calls: list[float] = []
+
+    def fake_run(cmd, *, capture_output, text, timeout, check):  # type: ignore[no-untyped-def]
+        calls.append(timeout)
+        if len(calls) == 1:
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=timeout)
+        return subprocess.CompletedProcess(cmd, 0, stdout="29.10.2\n", stderr="")
+
+    monkeypatch.setattr("expiry.sandbox.runner.shutil.which", lambda _: "docker")
+    monkeypatch.setattr("expiry.sandbox.runner.subprocess.run", fake_run)
+
+    assert docker_available() is True
+    assert len(calls) == 2
+    assert all(t >= 30.0 for t in calls)
+
+
+def test_docker_available_returns_false_after_retry_timeouts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import subprocess
+
+    calls = 0
+
+    def fake_run(cmd, *, capture_output, text, timeout, check):  # type: ignore[no-untyped-def]
+        nonlocal calls
+        calls += 1
+        raise subprocess.TimeoutExpired(cmd=cmd, timeout=timeout)
+
+    monkeypatch.setattr("expiry.sandbox.runner.shutil.which", lambda _: "docker")
+    monkeypatch.setattr("expiry.sandbox.runner.subprocess.run", fake_run)
+
+    assert docker_available() is False
+    assert calls == 2
+
+
 def test_refuses_when_docker_unavailable_without_opt_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
