@@ -20,7 +20,7 @@ REPRODUCE_FLAGS ?= --repair --jobs 1
 ABLATE_RAW ?= results/runs/20261226T120913Z/raw.jsonl
 ABLATE_MAX_SAMPLES ?= 10
 
-.PHONY: setup check test lint sandbox-build bench reproduce demo ablate judge judge-quick mutate
+.PHONY: setup check test lint sandbox-build bench reproduce demo ablate judge judge-quick mutate verify-summary
 
 setup:
 	"$(PYTHON)" -m venv .venv
@@ -59,3 +59,6 @@ judge-quick:
 
 mutate:
 	"$(VENV_PY)" -m expiry mutate
+
+verify-summary:
+	"$(VENV_PY)" -m expiry verify-summary

@@ -13,6 +13,11 @@ from expiry.judge import DEFAULT_JUDGE_MODEL, judge_main
 from expiry.llm import DEFAULT_BENCH_JOBS
 from expiry.mutate import DEFAULT_MUTATION_DIR, mutate_main
 from expiry.shrinker import replay_main
+from expiry.verify_summary import (
+    DEFAULT_BENCHMARK_RUN,
+    DEFAULT_MUTATION_AFTER_RUN,
+    verify_summary_main,
+)
 
 
 def serve_main(args: argparse.Namespace) -> int:
@@ -286,6 +291,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="Parallel sandbox workers (default: 4).",
     )
     mutate_parser.set_defaults(func=mutate_main)
+
+    verify_parser = subparsers.add_parser(
+        "verify-summary",
+        help=(
+            "Recompute all committed summary.json tables from raw data offline "
+            "(no Docker, no network)."
+        ),
+    )
+    verify_parser.add_argument(
+        "--results-dir",
+        default="results",
+        help="Root results directory (default: results).",
+    )
+    verify_parser.add_argument(
+        "--benchmark-run",
+        default=DEFAULT_BENCHMARK_RUN,
+        help=f"Benchmark run ID under results/runs/ (default: {DEFAULT_BENCHMARK_RUN}).",
+    )
+    verify_parser.add_argument(
+        "--mutation-after-run",
+        default=DEFAULT_MUTATION_AFTER_RUN,
+        help=(
+            "Post-fix same-mutants run ID under results/mutation/ "
+            f"(default: {DEFAULT_MUTATION_AFTER_RUN})."
+        ),
+    )
+    verify_parser.set_defaults(func=verify_summary_main)
     return parser
 
 
