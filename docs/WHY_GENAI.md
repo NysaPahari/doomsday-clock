@@ -34,6 +34,10 @@ For each configuration, the ablation reports (with Wilson 95% confidence interva
 - **False alarms**: reported failures that the hand-written reference solution *also* exhibits under the same rules and dates.
 - **Repair success rate** (configuration c): fraction of failing samples where a proposed fix passes both the original failing cases and held-out dates the fixer never saw.
 
+## Independent Holdout Mutation Evidence
+
+To evaluate the deterministic oracles themselves without overfitting to the AST mutation operators, 16 hand-written holdout mutants were frozen in commit `dd2bdcd` (`mutants_holdout/MANIFEST.md`) before running in Docker (`TZ=UTC`). Measured in `results/mutation_holdout/summary.md` (`2026-12-29`): **`15/16` killed (`93.8%`, 95% Wilson CI `71.7%–98.9%`)**. One survivor (`H05`, `indian_fiscal_year` starting in March) exposed a missing mid-March case, fixed afterwards in commit `0ffdbfe`, recorded as post-hoc in `results/mutation_holdout/posthoc_H05.md`, and **not** part of the independent score. These mutants were written by the same AI tool that built the oracles, so a human-written set would be a stronger test.
+
 ## GenAI's Four Roles (Ranked from Least to Most Necessary)
 
 ### 1. Risky-Date Selection — **Least Necessary**

@@ -147,6 +147,10 @@ The complete committed benchmark run on **2026-12-28** (`results/runs/20261228T1
 
 Any Anthropic model (`ANTHROPIC_API_KEY` + `ANTHROPIC_MODEL`) or OpenAI-compatible model (`OPENAI_BASE_URL` + `OPENAI_API_KEY`) is also supported through the unified provider interface.
 
+### Independent Holdout Mutation Result
+
+An independent 16-mutant holdout manifest was frozen in commit `dd2bdcd` (`mutants_holdout/MANIFEST.md`) before running in Docker (`TZ=UTC`). In `results/mutation_holdout/summary.md`, **`15/16` mutants were killed (`93.8%`, 95% Wilson CI `71.7%–98.9%`)**. One survivor (`H05`, `indian_fiscal_year` starting in March) exposed a missing mid-March case, fixed afterwards in commit `0ffdbfe`, recorded as post-hoc in `results/mutation_holdout/posthoc_H05.md`, and **not** part of the independent score. These mutants were written by the same AI tool that built the oracles, so a human-written set would be a stronger test.
+
 ---
 
 ## 5. Troubleshooting

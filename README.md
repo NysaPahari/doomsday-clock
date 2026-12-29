@@ -94,6 +94,8 @@ make mutate
 > **Extended suite (`tasks_extended/`):** 8 additional realistic tasks (anchored 31st reminders, last Friday, ISO week-year boundaries, DST-fold ambiguity, Feb 29 age, business days with holidays, Indian fiscal quarters, and meeting invite TZ conversion) are kept strictly separate from the core 20-task benchmark (`--tasks-dir tasks_extended`).
 >
 > **Mutation testing (`make mutate`, 20 core tasks, date `2026-12-27`):** Before adding gap-closing cases: `37/55` killed, `18` survived (`67.3%`, 95% Wilson CI `54.1%–78.2%`, `results/mutation/summary.md`). After adding cases for the 5 real gaps on the exact same 55 mutants: `42/55` killed, `13` survived (`76.4%`, 95% Wilson CI `63.6%–85.6%`, `results/mutation/20261227T131532Z_same_mutants/summary.md`). Extended-suite mutation testing: `[RESULTS PENDING: run make mutate --tasks-dir tasks_extended]`.
+>
+> **Independent holdout mutation (`results/mutation_holdout/summary.md`, date `2026-12-29`):** `15/16` killed (`93.8%`, 95% Wilson CI `71.7%–98.9%`), with the 16-mutant manifest frozen in commit `dd2bdcd` (`mutants_holdout/MANIFEST.md`) before running. One survivor (`H05`, `indian_fiscal_year` starting in March) exposed a missing mid-March case, fixed afterwards in commit `0ffdbfe`, recorded as post-hoc in `results/mutation_holdout/posthoc_H05.md`, and **not** part of the independent score. Note: these mutants were written by the same AI tool that built the oracles, so a human-written set would be a stronger test.
 
 ### Latest Benchmark Results
 
