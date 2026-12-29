@@ -30,6 +30,12 @@ ENV/
 .env.*
 !.env.example
 
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
 # Generated scratch files (results/ and .expiry_cache/ are tracked for offline reproduction)
 runs/
 tmp/
