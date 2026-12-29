@@ -2,6 +2,21 @@
 
 This guide lets anyone run Expiry Date on **Windows, macOS, or Linux**—completely offline with no API key, or live against your own Python code with your own API key.
 
+> ### Quick Start (5 Verified Offline Commands — No API Key Required)
+> ```bash
+> # 1. Lint + full test suite
+> python -m ruff check . && python -m ruff format --check . && python -m pytest -q
+> # 2. Offline reproduction of the newest complete 20/20 benchmark run (40/40 cache hits)
+> LLM_MODE=replay python -m expiry bench --models gemini-helium,gemini-3.5-flash-lite --samples 1 --tasks all --repair --jobs 2 --mode replay
+> # 3. Quick judge check (5 tasks offline repro + 5 validity tests + demo health)
+> python -m expiry judge --quick
+> # 4. Start the offline web demo (Recorded demo badge, http://127.0.0.1:8000)
+> python -m expiry serve --mode replay --cache-dir demo_cache --host 127.0.0.1 --port 8000
+> # 5. Verify web UI endpoints while the demo server is running
+> curl -sI http://127.0.0.1:8000/ && curl -sI http://127.0.0.1:8000/results
+> ```
+> **Verified on 2026-12-29** — OS: Windows 11 (PowerShell 5.1); Docker: Docker Desktop `29.10.2` running (`doomsday-clock-sandbox` built); Commands & measured timings: `make check` (`ruff` + `pytest`, 145 passed) `2258.1s` (~37m 38s), offline 20/20 benchmark reproduction (`40/40` cached) `830.7s` (~13m 51s), `python -m expiry judge --quick` (PASS 3/3) `605.3s` (~10m 05s), demo server `/` & `/results` curl check (HTTP 200) `0.84s`; Linux timings: *unmeasured*.
+
 ---
 
 ## 1. Prerequisites

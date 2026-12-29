@@ -4,7 +4,7 @@ The Doomsday Clock for AI-written code: it time-travels your code through leap d
 
 Verdicts come from executing Python code inside a sandbox, never from an LLM judging code.
 
-> **New here?** See **[RUNNING.md](RUNNING.md)** for full Windows/macOS/Linux setup, offline reproduction (`make judge` / `make reproduce`), the offline web demo (`make demo`), live API key instructions, and troubleshooting.
+> **New here?** See **[RUNNING.md](RUNNING.md)** for full Windows/macOS/Linux setup, verified offline commands (`make judge-quick` / `make reproduce`), the offline web demo (`make demo`), live API key instructions, and troubleshooting — or read **[docs/PROJECT_TOUR.md](docs/PROJECT_TOUR.md)** for a 1-page map of the entire repository.
 
 ## What the Doomsday Clock Shows
 
@@ -123,6 +123,8 @@ If Docker is unavailable, Expiry Date refuses to run untrusted code unless `ALLO
 
 ## Documentation
 
+- [Project Tour](docs/PROJECT_TOUR.md)
+- [Running & Reproduction Guide](RUNNING.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Honest Component Status](docs/HONEST_STATUS.md)
 - [Responsible AI & Safeguards](docs/RESPONSIBLE_AI.md)
