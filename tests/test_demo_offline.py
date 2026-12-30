@@ -79,6 +79,36 @@ def test_offline_demo_reproducible_in_replay_mode(
     assert approve_fix.status_code == 200
     assert approve_fix.json()["approved"] is True
 
+    # 6. Re-analyze the applied fixed code offline in replay mode and verify 0 failures
+    reanalyze_resp = client.post(
+        "/api/analyze",
+        json={"code": fix_data["proposed_code"], "description": demo["description"]},
+    )
+    assert reanalyze_resp.status_code == 200, reanalyze_resp.text
+    fixed_proposal = reanalyze_resp.json()
+    fixed_pid = fixed_proposal["proposal_id"]
+
+    fixed_approve = client.post(
+        f"/api/proposals/{fixed_pid}/approve",
+        json={
+            "invariants": fixed_proposal["invariants"],
+            "risky_dates": fixed_proposal["risky_dates"],
+            "args": fixed_proposal["args"],
+            "kwargs": {},
+            "tz_invariant": True,
+            "approved_by": "demo-user",
+        },
+    )
+    assert fixed_approve.status_code == 200
+
+    fixed_run = client.post(f"/api/proposals/{fixed_pid}/run")
+    assert fixed_run.status_code == 200, fixed_run.text
+    fixed_run_data = fixed_run.json()
+    assert fixed_run_data["passed"] is True
+    # Oracle E still emits a non-failing static warning for the default date '2028-01-31'.
+    assert fixed_run_data["verdict_status"] == "warning"
+    assert fixed_run_data["failures"] == []
+
 
 def test_web_app_preserves_raw_code_and_returns_400_on_replay_cache_miss(
     tmp_path: Path,
