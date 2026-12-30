@@ -24,7 +24,7 @@ from expiry.analyzer import (
 )
 from expiry.bench import DEFAULT_RESULTS_DIR
 from expiry.demo import DEMO_CODE, DEMO_FIXED_CODE, DEMO_MODEL_SPEC, get_demo_payload
-from expiry.explainer import explain_failure
+from expiry.explainer import explain_failure, template_explanation
 from expiry.fixer import FixApprovalRequiredError, FixProposal, apply_fix, approve_fix, propose_fix
 from expiry.llm import (
     DiskLLMCache,
@@ -371,10 +371,46 @@ def create_app(
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
         mode = get_llm_mode(llm_mode)
+        provider = None
         try:
             provider = build_provider(_resolve_model_spec(mode))
-        except (LLMCacheMissError, LLMConfigurationError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (LLMCacheMissError, LLMConfigurationError):
+            provider = None
+
+        def _safe_explain(
+            entrypoint: str,
+            *,
+            oracle: str | None,
+            frozen_time: str | None,
+            error_message: str | None,
+            allowed_values: list[Any],
+        ) -> str:
+            if provider is None:
+                return template_explanation(
+                    entrypoint,
+                    oracle=oracle,
+                    frozen_time=frozen_time,
+                    error_message=error_message,
+                )
+            try:
+                return explain_failure(
+                    entrypoint,
+                    oracle=oracle,
+                    frozen_time=frozen_time,
+                    error_message=error_message,
+                    allowed_values=allowed_values,
+                    provider=provider,
+                    mode=mode,
+                    cache=disk_cache,
+                )
+            except (LLMCacheMissError, LLMConfigurationError):
+                return template_explanation(
+                    entrypoint,
+                    oracle=oracle,
+                    frozen_time=frozen_time,
+                    error_message=error_message,
+                )
+
         description = descriptions.get(proposal_id, "")
         task = _build_synthetic_task(proposal, description)
 
@@ -409,19 +445,13 @@ def create_app(
                     invariants=proposal.invariants,
                 )
             )
-            try:
-                impact = explain_failure(
-                    proposal.entrypoint,
-                    oracle=scan.failed_oracle,
-                    frozen_time=scan.earliest_failing_date,
-                    error_message=scan.reason,
-                    allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
-                    provider=provider,
-                    mode=mode,
-                    cache=disk_cache,
-                )
-            except (LLMCacheMissError, LLMConfigurationError) as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            impact = _safe_explain(
+                proposal.entrypoint,
+                oracle=scan.failed_oracle,
+                frozen_time=scan.earliest_failing_date,
+                error_message=scan.reason,
+                allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
+            )
             failure_cards.append(
                 FailureCard(
                     case_id=cid,
@@ -457,19 +487,13 @@ def create_app(
                     invariants=proposal.invariants,
                 )
             )
-            try:
-                impact = explain_failure(
-                    proposal.entrypoint,
-                    oracle=finding.oracle,
-                    frozen_time=finding.frozen_time,
-                    error_message=finding.message,
-                    allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
-                    provider=provider,
-                    mode=mode,
-                    cache=disk_cache,
-                )
-            except (LLMCacheMissError, LLMConfigurationError) as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            impact = _safe_explain(
+                proposal.entrypoint,
+                oracle=finding.oracle,
+                frozen_time=finding.frozen_time,
+                error_message=finding.message,
+                allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
+            )
             failure_cards.append(
                 FailureCard(
                     case_id=cid,

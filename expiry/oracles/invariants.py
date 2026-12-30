@@ -58,6 +58,8 @@ def _inv_positive(value: Any, _case: TaskCase, _params: dict[str, Any]) -> tuple
 
 
 def _inv_in_range(value: Any, _case: TaskCase, params: dict[str, Any]) -> tuple[bool, str]:
+    if "min" not in params or "max" not in params:
+        return True, "No min/max bounds configured; skipped"
     low = params["min"]
     high = params["max"]
     ok = _is_number(value) and low <= value <= high

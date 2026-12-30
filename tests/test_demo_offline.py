@@ -140,3 +140,55 @@ def test_web_app_preserves_raw_code_and_returns_400_on_replay_cache_miss(
     )
     assert resp.status_code == 400
     assert "not in cache" in resp.json()["detail"].lower()
+
+
+def test_offline_demo_extra_oracle_c_checkboxes_succeed_with_template_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr("expiry.sandbox.runner.docker_available", lambda: False)
+    monkeypatch.setenv("ALLOW_UNSAFE_SUBPROCESS", "1")
+
+    app = create_app(
+        results_dir=tmp_path / "runs",
+        reports_dir=tmp_path / "reports",
+        cache_dir=DEMO_CACHE_DIR,
+        audit_log_path=tmp_path / "audit.jsonl",
+        llm_mode="replay",
+    )
+    client = TestClient(app)
+
+    demo = client.get("/api/demo").json()
+    proposal = client.post(
+        "/api/analyze",
+        json={"code": demo["code"], "description": demo["description"]},
+    ).json()
+    pid = proposal["proposal_id"]
+
+    # Add extra Oracle C checkboxes (including tz_aware_iso_datetime and parameterless in_range)
+    extra_invariants = [
+        *proposal["invariants"],
+        {"name": "tz_aware_iso_datetime", "params": {}},
+        {"name": "in_range", "params": {}},
+    ]
+    approve_resp = client.post(
+        f"/api/proposals/{pid}/approve",
+        json={
+            "invariants": extra_invariants,
+            "risky_dates": proposal["risky_dates"],
+            "args": proposal["args"],
+            "kwargs": {},
+            "tz_invariant": True,
+            "approved_by": "demo-user",
+        },
+    )
+    assert approve_resp.status_code == 200
+
+    run_resp = client.post(f"/api/proposals/{pid}/run")
+    assert run_resp.status_code == 200, run_resp.text
+    run_data = run_resp.json()
+    assert run_data["passed"] is False
+    tz_cards = [f for f in run_data["failures"] if "tz_aware_iso_datetime" in f["message"]]
+    assert len(tz_cards) >= 1
+    assert tz_cards[0]["impact"].strip()
+    assert "add_months" in tz_cards[0]["impact"]

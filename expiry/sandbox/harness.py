@@ -78,6 +78,8 @@ def _check_scan_invariant(name: str, params: dict[str, Any], value: Any) -> tupl
         ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
         return ok, f"Expected positive number, got {value!r}"
     if name == "in_range":
+        if "min" not in params or "max" not in params:
+            return True, "No min/max bounds configured; skipped"
         low, high = params["min"], params["max"]
         ok = (
             isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high
