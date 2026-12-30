@@ -178,6 +178,54 @@ def test_strings_json_served_and_complete(tmp_path: Path) -> None:
         "modeSimple",
         "modeAdvanced",
         "reportWrongBtn",
+        "guideLabel",
+        "guideMinimize",
+        "guideExpand",
+        "guideStep1Title",
+        "guideStep2Title",
+        "guideStep3Title",
+        "guideStep4FailTitle",
+        "guideStep4CleanTitle",
+        "guideStep5Title",
+        "guideStep6Title",
+        "guideReplayCopiedMsg",
     }
     missing = required_keys - set(strings.keys())
     assert not missing, f"Missing keys in strings.json: {missing}"
+
+
+def test_guided_next_step_popup_markup_and_accessibility() -> None:
+    html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    css = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
+    js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+
+    # Accessible aside landmark and live region
+    assert 'id="guide-popup"' in html
+    assert 'role="complementary"' in html
+    assert 'aria-live="polite"' in html
+    assert 'id="guide-toggle-btn"' in html
+    assert 'aria-expanded="true"' in html
+    assert 'aria-controls="guide-body"' in html
+    assert 'id="guide-action-btn"' in html
+
+    # Fixed bottom-right positioning with collapse support
+    assert ".guide-popup {" in css
+    assert "position: fixed;" in css
+    assert "right: 1.25rem;" in css
+    assert "bottom: 1.25rem;" in css
+    assert ".guide-popup.collapsed .guide-body" in css
+
+    # Workflow state transitions wired in JS
+    for stage in (
+        "start",
+        "demo_loaded",
+        "approve_rules",
+        "run_scan",
+        "failures_found",
+        "clean_result",
+        "replay_copied",
+        "approve_fix",
+        "fix_applied",
+    ):
+        assert f"{stage}:" in js, f"Missing guide stage {stage!r} in app.js"
+    assert "updateGuide" in js

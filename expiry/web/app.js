@@ -49,7 +49,142 @@
     fixComparison: document.getElementById("fix-comparison"),
     fixDiff: document.getElementById("fix-diff"),
     approveFixBtn: document.getElementById("approve-fix-btn"),
+    guidePopup: document.getElementById("guide-popup"),
+    guideStepPill: document.getElementById("guide-step-pill"),
+    guideTitle: document.getElementById("guide-title"),
+    guideMessage: document.getElementById("guide-message"),
+    guideBody: document.getElementById("guide-body"),
+    guideToggleBtn: document.getElementById("guide-toggle-btn"),
+    guideActionBtn: document.getElementById("guide-action-btn"),
   };
+
+  let guideTargetEl = null;
+
+  function setGuideCollapsed(collapsed) {
+    if (!els.guidePopup || !els.guideToggleBtn) return;
+    els.guidePopup.classList.toggle("collapsed", Boolean(collapsed));
+    els.guideToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    els.guideToggleBtn.setAttribute(
+      "aria-label",
+      collapsed
+        ? t("guideExpand", "Expand next step guide")
+        : t("guideMinimize", "Minimize next step guide")
+    );
+    els.guideToggleBtn.textContent = collapsed ? "+" : "−";
+  }
+
+  function updateGuide(stage) {
+    if (!els.guidePopup || !els.guideStepPill || !els.guideTitle || !els.guideMessage) return;
+    const hasCode = Boolean(els.codeInput && els.codeInput.value.trim());
+    const config = {
+      start: {
+        step: "Step 1 of 6",
+        title: t("guideStep1Title", "Load or paste code"),
+        msg: hasCode
+          ? t(
+              "guideStep1AnalyzeMsg",
+              "Code ready! Click Analyze Code to propose rules without executing code yet."
+            )
+          : t(
+              "guideStep1Msg",
+              "Paste Python code or click Load Buggy Demo (add_months), then click Analyze Code."
+            ),
+        action: hasCode
+          ? t("guideStep1AnalyzeAction", "Analyze Code")
+          : t("guideStep1Action", "Load Buggy Demo"),
+        target: hasCode ? els.analyzeBtn : els.loadDemoBtn,
+      },
+      demo_loaded: {
+        step: "Step 1 of 6",
+        title: t("guideStep1Title", "Load or paste code"),
+        msg: t(
+          "guideStep1AnalyzeMsg",
+          "Demo code loaded! Click Analyze Code to propose rules without executing code yet."
+        ),
+        action: t("guideStep1AnalyzeAction", "Analyze Code"),
+        target: els.analyzeBtn,
+      },
+      approve_rules: {
+        step: "Step 2 of 6",
+        title: t("guideStep2Title", "Approve rules"),
+        msg: t(
+          "guideStep2Msg",
+          "Review the proposed invariants, arguments, and risky dates, then click Approve Rules."
+        ),
+        action: t("guideStep2Action", "Go to Approve Rules"),
+        target: els.approveRulesBtn,
+      },
+      run_scan: {
+        step: "Step 3 of 6",
+        title: t("guideStep3Title", "Run 2027–2040 scan"),
+        msg: t(
+          "guideStep3Msg",
+          "Rules approved! Click Run 2027–2040 Scan to execute your code in the sandbox."
+        ),
+        action: t("guideStep3Action", "Go to Run Scan"),
+        target: els.runScanBtn,
+      },
+      failures_found: {
+        step: "Step 4 of 6",
+        title: t("guideStep4FailTitle", "Review failures & fix"),
+        msg: t(
+          "guideStep4FailMsg",
+          "Failures proven! Inspect the failure cards (or click Copy Replay to run in a second terminal), then click Suggest Fix."
+        ),
+        action: t("guideStep4FailAction", "Go to Suggest Fix"),
+        target: els.suggestFixBtn,
+      },
+      clean_result: {
+        step: "Step 4 of 6",
+        title: t("guideStep4CleanTitle", "Review clean verdict"),
+        msg: t(
+          "guideStep4CleanMsg",
+          "No failures found! Review the Trust Panel, paste new code (in Live mode), or click Load Buggy Demo to test again."
+        ),
+        action: t("guideStep4CleanAction", "View Trust Panel"),
+        target: els.trustPanel,
+      },
+      replay_copied: {
+        step: "Step 4 of 6",
+        title: t("guideStep4FailTitle", "Review failures & fix"),
+        msg: t(
+          "guideReplayCopiedMsg",
+          "Replay command copied! Open a second terminal tab, activate .venv, and paste it — or click Suggest Fix next."
+        ),
+        action: t("guideStep4FailAction", "Go to Suggest Fix"),
+        target: els.suggestFixBtn,
+      },
+      approve_fix: {
+        step: "Step 5 of 6",
+        title: t("guideStep5Title", "Review & approve fix"),
+        msg: t(
+          "guideStep5Msg",
+          "Review the diff and held-out retest result, then click Approve & Apply Fix."
+        ),
+        action: t("guideStep5Action", "Go to Approve Fix"),
+        target: els.approveFixBtn,
+      },
+      fix_applied: {
+        step: "Step 6 of 6",
+        title: t("guideStep6Title", "Re-verify fixed code"),
+        msg: t(
+          "guideStep6Msg",
+          "Fix applied to the editor! Click Analyze Code again to re-verify the fixed code, or open Benchmark Results."
+        ),
+        action: t("guideStep6Action", "Re-analyze Code"),
+        target: els.analyzeBtn,
+      },
+    };
+    const next = config[stage] || config.start;
+    els.guideStepPill.textContent = next.step;
+    els.guideTitle.textContent = next.title;
+    els.guideMessage.textContent = next.msg;
+    guideTargetEl = next.target || null;
+    if (els.guideActionBtn) {
+      els.guideActionBtn.textContent = next.action;
+      els.guideActionBtn.hidden = !guideTargetEl;
+    }
+  }
 
   function setBanner(icon, message) {
     els.banner.hidden = false;
@@ -131,6 +266,7 @@
       els.descriptionInput.value = demo.description;
       els.codeInput.value = demo.code;
       setBanner("✓", "Loaded built-in demo: buggy add_months. Click Analyze Code to begin.");
+      updateGuide("demo_loaded");
     } catch (err) {
       setBanner("✗", `Could not load demo: ${err.message}`);
     }
@@ -159,6 +295,7 @@
       els.resultsSection.hidden = true;
       els.fixSection.hidden = true;
       setBanner("✓", "Proposal ready. Review and approve rules before running.");
+      updateGuide("approve_rules");
     } catch (err) {
       setBanner("✗", `Analysis failed: ${err.message}`);
     } finally {
@@ -203,6 +340,7 @@
       });
       populateApprovalPanel(approved);
       setBanner("✓", "Rules approved and logged to audit trail. You can now run the scan.");
+      updateGuide("run_scan");
     } catch (err) {
       setBanner("✗", `Approval failed: ${err.message}`);
     }
@@ -328,6 +466,7 @@
         } catch {
           setBanner("⚠", `Replay command: ${f.replay_command}`);
         }
+        updateGuide("replay_copied");
       });
       replayBox.append(codeEl, copyBtn);
 
@@ -462,6 +601,7 @@
       renderFailures(data.failures);
       renderWarnings(data.warnings);
       renderTrustPanel(data.trust);
+      updateGuide(status === "failure_proven" ? "failures_found" : "clean_result");
     } catch (err) {
       setBanner("✗", `Run failed: ${err.message}`);
     } finally {
@@ -536,6 +676,7 @@
           ? "Proposed fix passed original and held-out dates. Review diff and approve to apply."
           : "Proposed fix did not pass all checks. Review diff before deciding."
       );
+      updateGuide("approve_fix");
     } catch (err) {
       setBanner("✗", `Fix proposal failed: ${err.message}`);
     } finally {
@@ -555,6 +696,7 @@
       setBadge(els.fixStatusBadge, "pass", "&#10003;", "Approved & Applied");
       els.codeInput.value = approved.proposed_code;
       setBanner("✓", `Fix approved by ${approved.approved_by} and recorded in audit log.`);
+      updateGuide("fix_applied");
     } catch (err) {
       setBanner("✗", `Could not approve fix: ${err.message}`);
       els.approveFixBtn.disabled = false;
@@ -623,8 +765,30 @@
         });
       }
     }
+    if (els.guideToggleBtn && els.guidePopup) {
+      els.guideToggleBtn.addEventListener("click", () => {
+        const isCollapsed = els.guidePopup.classList.contains("collapsed");
+        setGuideCollapsed(!isCollapsed);
+      });
+      els.guidePopup.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !els.guidePopup.classList.contains("collapsed")) {
+          setGuideCollapsed(true);
+          els.guideToggleBtn.focus();
+        }
+      });
+    }
+    if (els.guideActionBtn) {
+      els.guideActionBtn.addEventListener("click", () => {
+        if (!guideTargetEl) return;
+        guideTargetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (typeof guideTargetEl.focus === "function" && !guideTargetEl.disabled) {
+          guideTargetEl.focus();
+        }
+      });
+    }
+    updateGuide("start");
   }
 
-  window.ExpiryApp = { state, els, setBanner, setBadge, apiJson };
+  window.ExpiryApp = { state, els, setBanner, setBadge, apiJson, updateGuide };
   document.addEventListener("DOMContentLoaded", init);
 })();

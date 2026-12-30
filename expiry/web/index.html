@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Expiry Date — The Doomsday Clock for AI-Written Code</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -215,6 +215,39 @@
     </div>
   </footer>
 
-  <script src="/static/app.js"></script>
+  <aside
+    id="guide-popup"
+    class="guide-popup"
+    role="complementary"
+    aria-label="Next step guide"
+    aria-live="polite"
+  >
+    <div class="guide-header">
+      <div class="guide-header-text">
+        <span id="guide-step-pill" class="guide-step-pill">Step 1 of 6</span>
+        <strong id="guide-title" class="guide-title">Load or paste code</strong>
+      </div>
+      <button
+        id="guide-toggle-btn"
+        type="button"
+        class="guide-toggle-btn"
+        aria-expanded="true"
+        aria-controls="guide-body"
+        aria-label="Minimize next step guide"
+      >&#8722;</button>
+    </div>
+    <div id="guide-body" class="guide-body">
+      <p id="guide-message" class="guide-message">
+        Paste a Python function or click Load Buggy Demo (add_months), then click Analyze Code.
+      </p>
+      <div class="guide-actions">
+        <button id="guide-action-btn" type="button" class="btn btn-primary btn-compact">
+          Load Buggy Demo
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>
