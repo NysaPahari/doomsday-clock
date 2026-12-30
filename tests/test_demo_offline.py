@@ -95,6 +95,15 @@ def test_web_app_preserves_raw_code_and_returns_400_on_replay_cache_miss(
         llm_mode="replay",
     )
     client = TestClient(app)
+    # Trimmed or CRLF-normalized demo code should still hit the pre-recorded demo cache
+    demo = client.get("/api/demo").json()
+    trimmed_resp = client.post(
+        "/api/analyze",
+        json={"code": demo["code"].strip(), "description": demo["description"]},
+    )
+    assert trimmed_resp.status_code == 200
+    assert trimmed_resp.json()["entrypoint"] == "add_months"
+
     resp = client.post(
         "/api/analyze",
         json={"code": "def uncached_fn(): return 1", "description": "not cached"},

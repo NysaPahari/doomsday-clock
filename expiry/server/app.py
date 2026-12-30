@@ -23,7 +23,7 @@ from expiry.analyzer import (
     require_approved,
 )
 from expiry.bench import DEFAULT_RESULTS_DIR
-from expiry.demo import DEMO_MODEL_SPEC, get_demo_payload
+from expiry.demo import DEMO_CODE, DEMO_MODEL_SPEC, get_demo_payload
 from expiry.explainer import explain_failure
 from expiry.fixer import FixApprovalRequiredError, FixProposal, apply_fix, approve_fix, propose_fix
 from expiry.llm import DiskLLMCache, LLMCacheMissError, LLMMode, build_provider, get_llm_mode
@@ -304,9 +304,12 @@ def create_app(
     def analyze_code(req: AnalyzeRequest) -> AnalysisProposal:
         mode = get_llm_mode(llm_mode)
         provider = build_provider(req.model or DEMO_MODEL_SPEC)
+        normalized_code = req.code.replace("\r\n", "\n")
+        if normalized_code.strip() == DEMO_CODE.strip():
+            normalized_code = DEMO_CODE
         try:
             proposal = propose_analysis(
-                req.code,
+                normalized_code,
                 entrypoint=req.entrypoint,
                 provider=provider,
                 mode=mode,
