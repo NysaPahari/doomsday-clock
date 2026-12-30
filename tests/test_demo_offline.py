@@ -78,3 +78,26 @@ def test_offline_demo_reproducible_in_replay_mode(
     )
     assert approve_fix.status_code == 200
     assert approve_fix.json()["approved"] is True
+
+
+def test_web_app_preserves_raw_code_and_returns_400_on_replay_cache_miss(
+    tmp_path: Path,
+) -> None:
+    app_js = Path("expiry/web/app.js").read_text(encoding="utf-8")
+    assert "const rawCode = els.codeInput.value;" in app_js
+    assert "code: rawCode," in app_js
+
+    app = create_app(
+        results_dir=tmp_path / "runs",
+        reports_dir=tmp_path / "reports",
+        cache_dir=DEMO_CACHE_DIR,
+        audit_log_path=tmp_path / "audit.jsonl",
+        llm_mode="replay",
+    )
+    client = TestClient(app)
+    resp = client.post(
+        "/api/analyze",
+        json={"code": "def uncached_fn(): return 1", "description": "not cached"},
+    )
+    assert resp.status_code == 400
+    assert "not in cache" in resp.json()["detail"].lower()

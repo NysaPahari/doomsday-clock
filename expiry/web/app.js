@@ -138,8 +138,8 @@
 
   async function handleAnalyze(event) {
     event.preventDefault();
-    const code = els.codeInput.value.trim();
-    if (!code) {
+    const rawCode = els.codeInput.value;
+    if (!rawCode.trim()) {
       setBanner("⚠", "Please paste Python code before analyzing.");
       els.codeInput.focus();
       return;
@@ -151,7 +151,7 @@
       const proposal = await apiJson("/api/analyze", {
         method: "POST",
         body: JSON.stringify({
-          code,
+          code: rawCode,
           description: els.descriptionInput.value.trim(),
         }),
       });

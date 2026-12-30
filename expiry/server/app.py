@@ -26,7 +26,7 @@ from expiry.bench import DEFAULT_RESULTS_DIR
 from expiry.demo import DEMO_MODEL_SPEC, get_demo_payload
 from expiry.explainer import explain_failure
 from expiry.fixer import FixApprovalRequiredError, FixProposal, apply_fix, approve_fix, propose_fix
-from expiry.llm import DiskLLMCache, LLMMode, build_provider, get_llm_mode
+from expiry.llm import DiskLLMCache, LLMCacheMissError, LLMMode, build_provider, get_llm_mode
 from expiry.oracles import (
     INVARIANT_REGISTRY,
     OracleFinding,
@@ -304,14 +304,17 @@ def create_app(
     def analyze_code(req: AnalyzeRequest) -> AnalysisProposal:
         mode = get_llm_mode(llm_mode)
         provider = build_provider(req.model or DEMO_MODEL_SPEC)
-        proposal = propose_analysis(
-            req.code,
-            entrypoint=req.entrypoint,
-            provider=provider,
-            mode=mode,
-            cache=disk_cache,
-            audit_logger=audit,
-        )
+        try:
+            proposal = propose_analysis(
+                req.code,
+                entrypoint=req.entrypoint,
+                provider=provider,
+                mode=mode,
+                cache=disk_cache,
+                audit_logger=audit,
+            )
+        except LLMCacheMissError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         proposals[proposal.proposal_id] = proposal
         descriptions[proposal.proposal_id] = req.description
         return proposal
