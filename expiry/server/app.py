@@ -26,7 +26,15 @@ from expiry.bench import DEFAULT_RESULTS_DIR
 from expiry.demo import DEMO_CODE, DEMO_FIXED_CODE, DEMO_MODEL_SPEC, get_demo_payload
 from expiry.explainer import explain_failure
 from expiry.fixer import FixApprovalRequiredError, FixProposal, apply_fix, approve_fix, propose_fix
-from expiry.llm import DiskLLMCache, LLMCacheMissError, LLMMode, build_provider, get_llm_mode
+from expiry.llm import (
+    DiskLLMCache,
+    LLMCacheMissError,
+    LLMConfigurationError,
+    LLMMode,
+    build_provider,
+    get_helper_model,
+    get_llm_mode,
+)
 from expiry.oracles import (
     INVARIANT_REGISTRY,
     OracleFinding,
@@ -207,6 +215,15 @@ def _run_user_invariants_only(
     )
 
 
+def _resolve_model_spec(mode: LLMMode, requested_model: str | None = None) -> str:
+    """Resolve the model spec for web API calls based on execution mode."""
+    if requested_model:
+        return requested_model
+    if mode == "live":
+        return get_helper_model()
+    return DEMO_MODEL_SPEC
+
+
 def create_app(
     *,
     results_dir: str | Path | None = None,
@@ -293,6 +310,7 @@ def create_app(
             "version": __version__,
             "llm_mode": mode,
             "response_source": source,
+            "default_model": _resolve_model_spec(mode),
             "invariants": sorted(INVARIANT_REGISTRY),
         }
 
@@ -303,13 +321,13 @@ def create_app(
     @app.post("/api/analyze", response_model=AnalysisProposal)
     def analyze_code(req: AnalyzeRequest) -> AnalysisProposal:
         mode = get_llm_mode(llm_mode)
-        provider = build_provider(req.model or DEMO_MODEL_SPEC)
         normalized_code = req.code.replace("\r\n", "\n")
         if normalized_code.strip() == DEMO_CODE.strip():
             normalized_code = DEMO_CODE
         elif normalized_code.strip() == DEMO_FIXED_CODE.strip():
             normalized_code = DEMO_FIXED_CODE
         try:
+            provider = build_provider(_resolve_model_spec(mode, req.model))
             proposal = propose_analysis(
                 normalized_code,
                 entrypoint=req.entrypoint,
@@ -318,7 +336,7 @@ def create_app(
                 cache=disk_cache,
                 audit_logger=audit,
             )
-        except LLMCacheMissError as exc:
+        except (LLMCacheMissError, LLMConfigurationError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         proposals[proposal.proposal_id] = proposal
         descriptions[proposal.proposal_id] = req.description
@@ -353,7 +371,10 @@ def create_app(
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
         mode = get_llm_mode(llm_mode)
-        provider = build_provider(DEMO_MODEL_SPEC)
+        try:
+            provider = build_provider(_resolve_model_spec(mode))
+        except (LLMCacheMissError, LLMConfigurationError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         description = descriptions.get(proposal_id, "")
         task = _build_synthetic_task(proposal, description)
 
@@ -388,16 +409,19 @@ def create_app(
                     invariants=proposal.invariants,
                 )
             )
-            impact = explain_failure(
-                proposal.entrypoint,
-                oracle=scan.failed_oracle,
-                frozen_time=scan.earliest_failing_date,
-                error_message=scan.reason,
-                allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
-                provider=provider,
-                mode=mode,
-                cache=disk_cache,
-            )
+            try:
+                impact = explain_failure(
+                    proposal.entrypoint,
+                    oracle=scan.failed_oracle,
+                    frozen_time=scan.earliest_failing_date,
+                    error_message=scan.reason,
+                    allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
+                    provider=provider,
+                    mode=mode,
+                    cache=disk_cache,
+                )
+            except (LLMCacheMissError, LLMConfigurationError) as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
             failure_cards.append(
                 FailureCard(
                     case_id=cid,
@@ -433,16 +457,19 @@ def create_app(
                     invariants=proposal.invariants,
                 )
             )
-            impact = explain_failure(
-                proposal.entrypoint,
-                oracle=finding.oracle,
-                frozen_time=finding.frozen_time,
-                error_message=finding.message,
-                allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
-                provider=provider,
-                mode=mode,
-                cache=disk_cache,
-            )
+            try:
+                impact = explain_failure(
+                    proposal.entrypoint,
+                    oracle=finding.oracle,
+                    frozen_time=finding.frozen_time,
+                    error_message=finding.message,
+                    allowed_values=[proposal.code, *proposal.args, *proposal.kwargs.values()],
+                    provider=provider,
+                    mode=mode,
+                    cache=disk_cache,
+                )
+            except (LLMCacheMissError, LLMConfigurationError) as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
             failure_cards.append(
                 FailureCard(
                     case_id=cid,
@@ -552,19 +579,21 @@ def create_app(
         before_passed: bool = record["passed"]
 
         mode = get_llm_mode(llm_mode)
-        model_spec = (req.model if req and req.model else None) or DEMO_MODEL_SPEC
-        provider = build_provider(model_spec)
-
-        fix_prop = propose_fix(
-            task,
-            proposal.code,
-            initial_report,
-            provider=provider,
-            mode=mode,
-            cache=disk_cache,
-            sandbox_runner=sandbox,
-            audit_logger=audit,
-        )
+        model_spec = _resolve_model_spec(mode, req.model if req and req.model else None)
+        try:
+            provider = build_provider(model_spec)
+            fix_prop = propose_fix(
+                task,
+                proposal.code,
+                initial_report,
+                provider=provider,
+                mode=mode,
+                cache=disk_cache,
+                sandbox_runner=sandbox,
+                audit_logger=audit,
+            )
+        except (LLMCacheMissError, LLMConfigurationError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         # Re-evaluate proposed code without comparing against the buggy user code as reference.
         after_original = _run_user_invariants_only(task, fix_prop.proposed_code, sandbox)
         held_out_task = task.model_copy(

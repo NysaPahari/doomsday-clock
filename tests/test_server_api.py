@@ -108,3 +108,52 @@ def test_server_full_analyze_approve_run_fix_flow(
     results_resp = client.get("/api/results")
     assert results_resp.status_code == 200
     assert len(results_resp.json()["runs"]) == 1
+
+
+def test_server_live_mode_uses_expiry_helper_model_and_returns_400_on_config_error(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from expiry.llm import LLMConfigurationError, MockLLMProvider
+
+    monkeypatch.setenv("EXPIRY_HELPER_MODEL", "gemini-3.5-flash-lite")
+
+    app = create_app(
+        results_dir=tmp_path / "runs",
+        reports_dir=tmp_path / "reports",
+        cache_dir=tmp_path / "cache",
+        audit_log_path=tmp_path / "audit.jsonl",
+        llm_mode="live",
+    )
+    client = TestClient(app)
+
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    health_data = health.json()
+    assert health_data["response_source"] == "live"
+    assert health_data["default_model"] == "gemini-3.5-flash-lite"
+
+    seen_specs: list[str] = []
+
+    def fake_build_provider(model_spec: str) -> MockLLMProvider:
+        seen_specs.append(model_spec)
+        return MockLLMProvider(model="gemini-3.5-flash-lite")
+
+    monkeypatch.setattr("expiry.server.app.build_provider", fake_build_provider)
+    analyze_resp = client.post(
+        "/api/analyze",
+        json={"code": "def sample(x: int) -> int:\n    return x\n", "description": "test"},
+    )
+    assert analyze_resp.status_code == 200
+    assert seen_specs == ["gemini-3.5-flash-lite"]
+
+    def failing_build_provider(model_spec: str) -> MockLLMProvider:
+        raise LLMConfigurationError("OPENAI_API_KEY is not set")
+
+    monkeypatch.setattr("expiry.server.app.build_provider", failing_build_provider)
+    err_resp = client.post(
+        "/api/analyze",
+        json={"code": "def sample(x: int) -> int:\n    return x\n", "description": "test"},
+    )
+    assert err_resp.status_code == 400
+    assert "OPENAI_API_KEY is not set" in err_resp.json()["detail"]
