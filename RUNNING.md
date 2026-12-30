@@ -124,7 +124,8 @@ make demo
 ```bash
 python -m expiry serve --mode replay --cache-dir demo_cache
 ```
-- **Expected output:** Uvicorn starts on `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000` in your browser, click **Load Buggy Demo (add_months)** → **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** → **Suggest Fix** → **Approve & Apply Fix**.
+- **Expected output:** Uvicorn starts on `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000` in your browser, click **Load Buggy Demo (add_months)** → **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** → **Suggest Fix** → **Approve & Apply Fix**. Applying the fix replaces the editor with the fixed `add_months` code, which is also pre-recorded in `demo_cache/`, so you can click **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** again offline to verify it passes with zero failures (only a non-failing Oracle E static warning remains for the hardcoded default argument `'2028-01-31'`).
+- **Note on custom code in offline demo mode:** Strict `replay` mode only serves the pre-recorded buggy and fixed `add_months` demo snippets in `demo_cache/`. Clicking **Analyze Code** on any other custom Python code intentionally returns `"not in cache; run with LLM_MODE=live and your own key"` — use Option C (`--mode live` or `--no-llm`) to check your own code, or click **Load Buggy Demo (add_months)** to replay the demo.
 - **Approximate time:** Starts in ~2 seconds; full demo walkthrough takes ~15–30 seconds.
 
 ---
