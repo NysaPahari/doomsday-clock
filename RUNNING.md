@@ -67,6 +67,8 @@ python -m pip install -e ".[dev]" tzdata
 docker build -f Dockerfile.sandbox -t doomsday-clock-sandbox .
 ```
 
+> **Windows tip (new terminal tabs):** Opening a new PowerShell tab does **not** keep `.venv` activated. Either run `.\.venv\Scripts\Activate.ps1` in each new tab, or prefix every command with `.\.venv\Scripts\python.exe -m expiry ...` (otherwise global Python fails with `ModuleNotFoundError: No module named 'yaml'`).
+
 ### Make targets and plain Python equivalents
 
 | Purpose | `make` form | Plain Python equivalent (no `make` needed) |
@@ -124,8 +126,11 @@ make demo
 ```bash
 python -m expiry serve --mode replay --cache-dir demo_cache
 ```
-- **Expected output:** Uvicorn starts on `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000` in your browser, click **Load Buggy Demo (add_months)** → **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** → **Suggest Fix** → **Approve & Apply Fix**. Applying the fix replaces the editor with the fixed `add_months` code, which is also pre-recorded in `demo_cache/`, so you can click **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** again offline to verify it passes with zero failures (only a non-failing Oracle E static warning remains for the hardcoded default argument `'2028-01-31'`).
-- **Note on custom code in offline demo mode:** Strict `replay` mode only serves the pre-recorded buggy and fixed `add_months` demo snippets in `demo_cache/`. Clicking **Analyze Code** on any other custom Python code intentionally returns `"not in cache; run with LLM_MODE=live and your own key"` — use Option C (`--mode live` or `--no-llm`) to check your own code, or click **Load Buggy Demo (add_months)** to replay the demo.
+- **Expected output:** Uvicorn starts on `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000` in your browser, click **Load Buggy Demo (add_months)** → **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** → **Suggest Fix** → **Approve & Apply Fix**. A collapsible **Next step** popup in the bottom-right corner tracks your current step and points to the next button to click.
+- **Editing Oracle C checkboxes or risky dates:** Ticking additional invariants (such as `tz_aware_iso_datetime` or `in_range`) works offline in demo mode — the sandbox runs every approved rule, skips parameterless `in_range` safely, and falls back to a deterministic grounded template explanation for any failure message not pre-recorded in `demo_cache/`. Note that ticking rules that do not apply to a plain `YYYY-MM-DD` date string adds extra failure cards (one per risky date × failing rule, plus the daily scan card).
+- **Replaying a failure (`Copy Replay`):** Clicking **Copy Replay** copies `python -m expiry replay <report_id> <case_id>` to your clipboard. Open a **second terminal tab** (so the web server keeps running), activate `.venv` (or prefix with `.\.venv\Scripts\python.exe`), and paste the command to independently reproduce that failure from `results/reports/<report_id>.json`.
+- **Applying & re-verifying the fix:** Clicking **Approve & Apply Fix** replaces the editor with the fixed `add_months` code, which is also pre-recorded in `demo_cache/`, so you can click **Analyze Code** → **Approve Rules** → **Run 2027–2040 Scan** again offline to verify zero failures (only a non-failing Oracle E static warning remains for the hardcoded default argument `'2028-01-31'`).
+- **Note on custom code in offline demo mode:** Strict `replay` mode only serves the pre-recorded buggy and fixed `add_months` demo snippets in `demo_cache/`. Clicking **Analyze Code** on any other custom Python code intentionally returns HTTP 400 `"not in cache; run with LLM_MODE=live and your own key"` — click **Load Buggy Demo (add_months)** to replay the demo, or switch to Option C (`--mode live` or `--no-llm`).
 - **Approximate time:** Starts in ~2 seconds; full demo walkthrough takes ~15–30 seconds.
 
 ---
@@ -146,16 +151,21 @@ python -m expiry serve --mode replay --cache-dir demo_cache
    EXPIRY_HELPER_MODEL=<model-id-copied-from-google-ai-studio>
    ```
    Copy the exact model ID from Google AI Studio's model list.
-4. Check a single Python file (or start the live web UI):
+4. Check a single Python file (CLI) or start the live web UI:
+   > **Never enter API keys in the browser UI.** Expiry Date reads keys only from `.env` at the repo root (gitignored and never committed).
    ```bash
-   # Cheap path: deterministic baseline + at most 1 LLM call
+   # Live web UI ("Live" badge; uses EXPIRY_HELPER_MODEL and your key from .env)
+   python -m expiry serve --mode live --host 127.0.0.1 --port 8000
+   # Windows PowerShell without activating .venv:
+   .\.venv\Scripts\python.exe -m expiry serve --mode live --host 127.0.0.1 --port 8000
+
+   # CLI cheap path: deterministic baseline + at most 1 LLM call
    python -m expiry check path/to/your_file.py --fast --mode live
+   # Windows PowerShell without activating .venv:
+   .\.venv\Scripts\python.exe -m expiry check path\to\your_file.py --fast --mode live
 
-   # Or zero-LLM deterministic baseline (no key needed)
+   # CLI zero-LLM deterministic baseline (no key needed)
    python -m expiry check path/to/your_file.py --no-llm
-
-   # Or start the live web UI ("Live" badge)
-   python -m expiry serve --mode live
    ```
 - **Quota & cost note:** Free-tier Gemini keys have low daily rate/request limits and may not include every model. A full 20-task live benchmark may not be feasible on the free tier, whereas checking a single code sample needs only a handful of calls (1–3 calls, or 0 calls with `--no-llm`).
 - **Expected output:** Structured verdict (*Failure proven*, *Warning*, *No failure found*, or *Inconclusive*), earliest failing date, and optional grounded explanation / verified fix.
@@ -193,6 +203,10 @@ An independent 16-mutant holdout manifest was frozen in commit `dd2bdcd` (`mutan
 | `not in cache; run with LLM_MODE=live and your own key` | Strict `replay` mode refused to call the network for an uncached prompt/model. | Use a cached model (`gemini-3.5-flash-lite` for `reproduce`, or `demo_cache` for `demo`), or switch to `LLM_MODE=live` with your own key. |
 | `ZoneInfoNotFoundError` on Windows | Windows lacks system IANA tzdata by default. | Run `pip install tzdata` inside `.venv`. |
 | `'make' is not recognized` on Windows | GNU Make is not installed on Windows by default. | Use the plain `python -m expiry ...` commands in Section 2, or install `mingw32-make`. |
+| `ModuleNotFoundError: No module named 'yaml'` | A new terminal tab used global Python instead of `.venv`. | Run `.\.venv\Scripts\Activate.ps1` in that tab (macOS/Linux: `source .venv/bin/activate`), or prefix with `.\.venv\Scripts\python.exe -m expiry ...`. |
+| Browser shows stale UI after pulling updates | Browser served a cached `app.js` or `styles.css`. | Restart the server (`Ctrl+C`, re-run) and hard-refresh the page with `Ctrl+F5`. |
+| `Failure proven — N failure(s) found` after ticking extra Oracle C boxes | Counts `1` daily scan break plus `(failing invariants × risky dates)` cards; rules like `tz_aware_iso_datetime` fail on plain `YYYY-MM-DD` strings. | Uncheck invariants that do not match the function's return type, or click **Load Buggy Demo (add_months)** to reset. |
+| Untracked `results/audit.jsonl` or `results/reports/` in `git status` | Local runtime output written when you run the web UI and replay commands. | Normal — do not commit them. |
 | `time.tzset()` differences on Windows fallback | `time.tzset()` is POSIX-only; local subprocess fallback on Windows cannot shift the OS timezone. | Run with Docker (`doomsday-clock-sandbox` runs Linux). |
 
 ---
