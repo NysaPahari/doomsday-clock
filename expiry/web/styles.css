@@ -265,6 +265,21 @@ textarea {
   color: var(--pending-text);
 }
 
+.badge-link {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.badge-link:hover {
+  filter: brightness(0.95);
+  text-decoration: underline;
+}
+
+.badge-link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .status-banner {
   padding: 0.75rem 1rem;
   border-radius: 6px;

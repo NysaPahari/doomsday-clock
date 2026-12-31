@@ -199,10 +199,23 @@
   function updateResponseSourceBadge(source) {
     if (!els.modeSourceBadge) return;
     if (source === "live") {
+      els.modeSourceBadge.removeAttribute("href");
+      els.modeSourceBadge.removeAttribute("target");
+      els.modeSourceBadge.removeAttribute("rel");
+      els.modeSourceBadge.removeAttribute("title");
       setBadge(els.modeSourceBadge, "pass", "&#9679;", "Live");
     } else if (source === "recorded") {
+      els.modeSourceBadge.setAttribute("href", "/demo-video");
+      els.modeSourceBadge.setAttribute("target", "_blank");
+      els.modeSourceBadge.setAttribute("rel", "noopener noreferrer");
+      els.modeSourceBadge.setAttribute("title", "Watch the recorded walkthrough video");
       setBadge(els.modeSourceBadge, "warn", "&#128252;", "Recorded demo");
+      els.modeSourceBadge.classList.add("badge-link");
     } else {
+      els.modeSourceBadge.removeAttribute("href");
+      els.modeSourceBadge.removeAttribute("target");
+      els.modeSourceBadge.removeAttribute("rel");
+      els.modeSourceBadge.removeAttribute("title");
       setBadge(els.modeSourceBadge, "pending", "&#9881;", "Mock mode");
     }
   }

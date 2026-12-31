@@ -52,6 +52,7 @@ from expiry.tasks.schema import InvariantSpec, TaskCase, TaskSpec
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 DEFAULT_FEEDBACK_PATH = Path("feedback.jsonl")
+DEFAULT_DEMO_VIDEO_PATH = Path("submission_assets") / "Expiry_Date_Demo_Video.mp4"
 
 
 class AnalyzeRequest(BaseModel):
@@ -231,6 +232,7 @@ def create_app(
     cache_dir: str | Path | None = None,
     audit_log_path: str | Path | None = None,
     feedback_log_path: str | Path | None = None,
+    demo_video_path: str | Path | None = None,
     llm_mode: LLMMode | None = None,
     sandbox_runner: DockerSandboxRunner | None = None,
 ) -> FastAPI:
@@ -245,6 +247,9 @@ def create_app(
     resolved_reports_dir = Path(reports_dir) if reports_dir is not None else DEFAULT_REPORTS_DIR
     resolved_feedback_path = (
         Path(feedback_log_path) if feedback_log_path is not None else DEFAULT_FEEDBACK_PATH
+    )
+    resolved_demo_video_path = (
+        Path(demo_video_path) if demo_video_path is not None else DEFAULT_DEMO_VIDEO_PATH
     )
     disk_cache = DiskLLMCache(cache_dir=cache_dir)
     audit = AuditLogger(log_path=audit_log_path)
@@ -271,6 +276,54 @@ def create_app(
         if res_file.is_file():
             return FileResponse(res_file)
         return HTMLResponse("<h1>Expiry Date Results</h1><p>Results page not found.</p>")
+
+    @app.get("/api/demo-video")
+    def demo_video_file() -> Any:
+        if resolved_demo_video_path.is_file():
+            return FileResponse(
+                resolved_demo_video_path,
+                media_type="video/mp4",
+                filename=resolved_demo_video_path.name,
+            )
+        raise HTTPException(status_code=404, detail="Recorded demo video not found locally.")
+
+    @app.get("/demo-video", response_class=HTMLResponse)
+    def demo_video_page() -> HTMLResponse:
+        if resolved_demo_video_path.is_file():
+            body = (
+                "<p class='hint'>This walkthrough replays pre-recorded responses from "
+                "<code>demo_cache/</code> (no API key or network required).</p>"
+                "<div style='margin-top:1rem;'>"
+                "<video controls preload='metadata' "
+                "style='width:100%;max-height:74vh;border-radius:8px;background:#0f172a;' "
+                "src='/api/demo-video' aria-label='Expiry Date recorded demo walkthrough video'>"
+                "Your browser does not support HTML5 video playback."
+                "</video></div>"
+            )
+        else:
+            body = (
+                "<div class='status-banner' role='status'>"
+                "&#9888; Recorded demo video is not present locally. "
+                "See <code>RUNNING.md</code> for instructions to run the offline demo."
+                "</div>"
+            )
+        return HTMLResponse(
+            "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8' />"
+            "<meta name='viewport' content='width=device-width, initial-scale=1.0' />"
+            "<title>Recorded Demo Video — Expiry Date</title>"
+            "<link rel='stylesheet' href='/static/styles.css?v=5' /></head><body>"
+            "<a class='skip-link' href='#main-content'>Skip to main content</a>"
+            "<header class='site-header' role='banner'><div class='container header-inner'>"
+            "<div><h1 class='brand-title'>Expiry Date</h1>"
+            "<p class='brand-tagline'>The Doomsday Clock for AI-written code</p></div>"
+            "<nav aria-label='Primary navigation'><ul class='nav-list'>"
+            "<li><a href='/'>&larr; Back to Analyzer</a></li>"
+            "<li><a href='/results'>Benchmark Results</a></li>"
+            "</ul></nav></div></header>"
+            "<main id='main-content' class='container' tabindex='-1'>"
+            "<section class='card'><h2>Recorded Demo Walkthrough</h2>"
+            f"{body}</section></main></body></html>"
+        )
 
     @app.post("/api/feedback", response_model=FeedbackResponse)
     def report_wrong_result(req: FeedbackRequest) -> FeedbackResponse:

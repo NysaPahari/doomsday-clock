@@ -192,3 +192,44 @@ def test_offline_demo_extra_oracle_c_checkboxes_succeed_with_template_fallback(
     assert len(tz_cards) >= 1
     assert tz_cards[0]["impact"].strip()
     assert "add_months" in tz_cards[0]["impact"]
+
+
+def test_recorded_demo_badge_links_to_video_route(tmp_path: Path) -> None:
+    index_html = Path("expiry/web/index.html").read_text(encoding="utf-8")
+    assert 'id="mode-source-badge"' in index_html
+    assert 'href="/demo-video"' in index_html
+
+    # When local demo video is missing
+    app_missing = create_app(
+        results_dir=tmp_path / "runs_missing",
+        reports_dir=tmp_path / "reports_missing",
+        cache_dir=DEMO_CACHE_DIR,
+        audit_log_path=tmp_path / "audit_missing.jsonl",
+        demo_video_path=tmp_path / "does_not_exist.mp4",
+        llm_mode="replay",
+    )
+    client_missing = TestClient(app_missing)
+    assert client_missing.get("/api/demo-video").status_code == 404
+    page_missing = client_missing.get("/demo-video")
+    assert page_missing.status_code == 200
+    assert "not present locally" in page_missing.text.lower()
+
+    # When local demo video is present
+    fake_video = tmp_path / "demo.mp4"
+    fake_video.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    app_present = create_app(
+        results_dir=tmp_path / "runs_present",
+        reports_dir=tmp_path / "reports_present",
+        cache_dir=DEMO_CACHE_DIR,
+        audit_log_path=tmp_path / "audit_present.jsonl",
+        demo_video_path=fake_video,
+        llm_mode="replay",
+    )
+    client_present = TestClient(app_present)
+    vid_resp = client_present.get("/api/demo-video")
+    assert vid_resp.status_code == 200
+    assert vid_resp.headers["content-type"].startswith("video/mp4")
+    page_present = client_present.get("/demo-video")
+    assert page_present.status_code == 200
+    assert "<video" in page_present.text
+    assert "/api/demo-video" in page_present.text
