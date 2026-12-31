@@ -135,6 +135,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Function name to test (defaults to first top-level def).",
     )
     check_parser.add_argument(
+        "--args",
+        default=None,
+        help="JSON array of positional arguments to pass to the entrypoint.",
+    )
+    check_parser.add_argument(
+        "--kwargs",
+        default=None,
+        help="JSON object of keyword arguments to pass to the entrypoint.",
+    )
+    check_parser.add_argument(
+        "--invariants",
+        default=None,
+        help="Comma-separated Oracle C invariant names to enforce.",
+    )
+    check_parser.add_argument(
         "--no-llm",
         action="store_true",
         help="Run deterministic baseline only with zero LLM calls.",
